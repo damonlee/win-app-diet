@@ -1,5 +1,7 @@
 # win-app-diet
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Windows에 남은 앱 찌꺼기를 찾아 정리하는 도구입니다. 화면은 한국어와 영어, 라이트와 다크 테마를 지원합니다.
 
 ## 기능
@@ -58,4 +60,8 @@ dotnet publish src/WinAppDiet.App -c Release -r win-x64 --self-contained -p:Publ
 
 ## 라이선스
 
-[MIT](LICENSE). 사용한 라이브러리는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에 있습니다.
+이 프로젝트는 [MIT 라이선스](LICENSE)로 배포합니다. 저작권과 라이선스 문구를 유지하면 누구나 자유롭게 사용, 수정, 재배포할 수 있고, 보증은 제공하지 않습니다.
+
+Copyright (c) 2027 damon lee
+
+함께 사용한 오픈 소스 라이브러리의 라이선스는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에 있습니다.
