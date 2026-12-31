@@ -11,10 +11,4 @@
     <sys:Double x:Key="BodySize">14</sys:Double>
     <sys:Double x:Key="CaptionSize">12</sys:Double>
     <sys:Double x:Key="LogSize">13</sys:Double>
-
-    <SolidColorBrush x:Key="LogBackground" Color="#0C0C0C" />
-    <SolidColorBrush x:Key="LogText" Color="#16C60C" />
-    <SolidColorBrush x:Key="LogDelete" Color="#F9F1A5" />
-    <SolidColorBrush x:Key="LogError" Color="#FF6B6B" />
-    <SolidColorBrush x:Key="LogTime" Color="#8A8A8A" />
 </ResourceDictionary>

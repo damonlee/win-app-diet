@@ -8,6 +8,7 @@
                 <ui:ThemesDictionary Theme="Dark" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="Styles/Tokens.xaml" />
+                <ResourceDictionary Source="Styles/Console.Dark.xaml" />
                 <ResourceDictionary Source="Styles/GridSplitter.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

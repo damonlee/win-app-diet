@@ -7,19 +7,19 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Show" />
         <DataTemplate x:Key="LogLine" DataType="{x:Type core:LogEntry}">
-            <TextBlock x:Name="Line" Foreground="{StaticResource LogText}" TextWrapping="NoWrap">
-                <Run Text="{Binding Time, Mode=OneTime, StringFormat=[HH:mm:ss]}" Foreground="{StaticResource LogTime}" />
+            <TextBlock x:Name="Line" Foreground="{DynamicResource LogText}" TextWrapping="NoWrap">
+                <Run Text="{Binding Time, Mode=OneTime, StringFormat=[HH:mm:ss]}" Foreground="{DynamicResource LogTime}" />
                 <Run Text="{Binding Text, Mode=OneTime}" />
             </TextBlock>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.Delete}">
-                    <Setter TargetName="Line" Property="Foreground" Value="{StaticResource LogDelete}" />
+                    <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource LogDelete}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Kind}" Value="{x:Static core:LogKind.App}">
                     <Setter TargetName="Line" Property="FontWeight" Value="Bold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Failed}" Value="True">
-                    <Setter TargetName="Line" Property="Foreground" Value="{StaticResource LogError}" />
+                    <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource LogError}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -54,7 +54,7 @@
                              Value="{Binding ProgressDone, Mode=OneWay}" Maximum="{Binding ProgressTotal, Mode=OneWay}" />
             </StackPanel>
         </DockPanel>
-        <Border Background="{StaticResource LogBackground}">
+        <Border Background="{DynamicResource LogBackground}">
             <Grid>
                 <ListBox x:Name="LogList" ItemsSource="{Binding Panel.Lines}" ItemTemplate="{StaticResource LogLine}"
                          Background="Transparent" BorderThickness="0" Padding="12,8"
@@ -76,18 +76,18 @@
                 </ListBox>
                 <Grid x:Name="RegistryPage" Visibility="Collapsed">
                     <TextBox x:Name="RegistryText" Text="{Binding Panel.RegistryText, Mode=OneWay}" IsReadOnly="True"
-                             Background="Transparent" BorderThickness="0" Padding="12,8" Foreground="{StaticResource LogText}"
+                             Background="Transparent" BorderThickness="0" Padding="12,8" Foreground="{DynamicResource LogText}"
                              FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource LogSize}" TextWrapping="NoWrap"
                              AcceptsReturn="True" VerticalContentAlignment="Top"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                             CaretBrush="{StaticResource LogText}" AutomationProperties.Name="{loc:Loc Panel_Registry}">
+                             CaretBrush="{DynamicResource LogText}" AutomationProperties.Name="{loc:Loc Panel_Registry}">
                         <TextBox.Template>
                             <ControlTemplate TargetType="TextBox">
                                 <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
                             </ControlTemplate>
                         </TextBox.Template>
                     </TextBox>
-                    <TextBlock Text="{loc:Loc Panel_Registry_Empty}" Foreground="{StaticResource LogTime}" Margin="16,12" IsHitTestVisible="False">
+                    <TextBlock Text="{loc:Loc Panel_Registry_Empty}" Foreground="{DynamicResource LogTime}" Margin="16,12" IsHitTestVisible="False">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />

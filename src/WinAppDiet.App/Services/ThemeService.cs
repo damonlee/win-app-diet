@@ -9,6 +9,8 @@ public sealed class ThemeService
 {
     private Window? _watched;
 
+    public ThemeService() => ApplicationThemeManager.Changed += (theme, _) => ApplyConsoleColors(theme);
+
     /// <summary>Auto면 앱을 켜 둔 채 Windows 테마를 바꿔도 따라간다.</summary>
     public void Apply(AppTheme theme)
     {
@@ -35,5 +37,17 @@ public sealed class ThemeService
             SystemThemeWatcher.Watch(window, WindowBackdropType.None);
             _watched = window;
         }
+    }
+
+    /// <summary>로그와 레지스트리 패널 색도 바꾼다. Windows 테마를 따라 바뀔 때도 불린다.</summary>
+    private static void ApplyConsoleColors(ApplicationTheme theme)
+    {
+        var name = theme == ApplicationTheme.Light ? "Light" : "Dark";
+        var dictionaries = Application.Current.Resources.MergedDictionaries;
+        var current = dictionaries.Single(d => d.Source?.OriginalString.Contains("Styles/Console.") == true);
+        dictionaries[dictionaries.IndexOf(current)] = new ResourceDictionary
+        {
+            Source = new Uri($"pack://application:,,,/win-app-diet;component/Styles/Console.{name}.xaml"),
+        };
     }
 }

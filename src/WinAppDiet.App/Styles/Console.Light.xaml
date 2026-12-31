@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="LogBackground" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="LogText" Color="#0B6A0B" />
+    <SolidColorBrush x:Key="LogDelete" Color="#7A4F00" />
+    <SolidColorBrush x:Key="LogError" Color="#B3261E" />
+    <SolidColorBrush x:Key="LogTime" Color="#5F5F5F" />
+</ResourceDictionary>
