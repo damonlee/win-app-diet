@@ -4,11 +4,12 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Application.Resources>
         <ResourceDictionary>
+            <!-- 디자이너는 흰 바탕에 그리므로 라이트를 적어 둔다. 실행할 때는 ThemeService가 창을 띄우기 전에 바꾼다. -->
             <ResourceDictionary.MergedDictionaries>
-                <ui:ThemesDictionary Theme="Dark" />
+                <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="Styles/Tokens.xaml" />
-                <ResourceDictionary Source="Styles/Console.Dark.xaml" />
+                <ResourceDictionary Source="Styles/Console.Light.xaml" />
                 <ResourceDictionary Source="Styles/GridSplitter.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

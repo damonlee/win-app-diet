@@ -1,6 +1,10 @@
 <ui:FluentWindow x:Class="WinAppDiet.App.Views.ConfirmWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:design="clr-namespace:WinAppDiet.App.Design"
+                 mc:Ignorable="d" d:DataContext="{x:Static design:DesignData.Confirm}"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:loc="clr-namespace:WinAppDiet.App.Localization"
                  Title="win-app-diet" Width="720" SizeToContent="Height" MaxHeight="640" MinWidth="480"
@@ -9,17 +13,17 @@
     <DockPanel>
         <ui:TitleBar DockPanel.Dock="Top" ShowMaximize="False" ShowMinimize="False" />
         <StackPanel DockPanel.Dock="Top" Margin="24,8">
-            <TextBlock x:Name="Heading" TextWrapping="Wrap" FontFamily="{StaticResource DisplayFont}"
+            <TextBlock x:Name="Heading" d:Text="{Binding Title}" TextWrapping="Wrap" FontFamily="{StaticResource DisplayFont}"
                        FontSize="{StaticResource TitleSize}" FontWeight="SemiBold" />
-            <TextBlock x:Name="Note" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock x:Name="Note" d:Text="{Binding Note}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,16">
             <ui:Button Content="{loc:Loc Action_Cancel}" IsCancel="True" IsDefault="True" Margin="0,0,8,0" />
-            <ui:Button x:Name="Proceed" Click="OnProceed" />
+            <ui:Button x:Name="Proceed" d:Content="{Binding Action}" d:Appearance="Primary" Click="OnProceed" />
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="24,0">
             <StackPanel>
-                <ItemsControl x:Name="Sections">
+                <ItemsControl x:Name="Sections" d:ItemsSource="{Binding Sections}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,8">
@@ -38,7 +42,7 @@
                 </ItemsControl>
                 <StackPanel x:Name="ShortcutSection" Margin="0,8">
                     <TextBlock Text="{loc:Loc Confirm_Shortcuts}" FontWeight="SemiBold" Margin="0,0,0,4" />
-                    <ItemsControl x:Name="Shortcuts">
+                    <ItemsControl x:Name="Shortcuts" d:ItemsSource="{Binding Shortcuts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding IsIncluded}">

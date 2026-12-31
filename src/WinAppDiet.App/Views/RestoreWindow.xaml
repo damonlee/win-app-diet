@@ -1,6 +1,10 @@
 <ui:FluentWindow x:Class="WinAppDiet.App.Views.RestoreWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:design="clr-namespace:WinAppDiet.App.Design"
+                 mc:Ignorable="d"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:loc="clr-namespace:WinAppDiet.App.Localization"
                  Title="win-app-diet" Width="640" Height="480" MinWidth="480" MinHeight="320"
@@ -19,7 +23,7 @@
             <ui:Button x:Name="Proceed" Content="{loc:Loc Action_Restore}" Appearance="Primary" IsEnabled="False" Click="OnProceed" />
         </StackPanel>
         <Grid Margin="24,0">
-            <ListBox x:Name="Backups" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="{loc:Loc Restore_Title}">
+            <ListBox x:Name="Backups" d:ItemsSource="{x:Static design:DesignData.Backups}" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="{loc:Loc Restore_Title}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
@@ -30,7 +34,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-            <TextBlock x:Name="Empty" Text="{loc:Loc Restore_Empty}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <TextBlock x:Name="Empty" d:Visibility="Collapsed" Text="{loc:Loc Restore_Empty}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
     </DockPanel>
 </ui:FluentWindow>
