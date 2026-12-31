@@ -23,7 +23,7 @@
         </Style>
     </UserControl.Resources>
     <Grid>
-        <ui:DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding FocusedRow}"
+        <ui:DataGrid x:Name="Table" Sorting="OnSorting" ItemsSource="{Binding Rows, NotifyOnTargetUpdated=True}" TargetUpdated="OnRowsUpdated" SelectedItem="{Binding FocusedRow}"
                      AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
                      HeadersVisibility="Column" ColumnHeaderStyle="{StaticResource AlignedHeader}" EnableRowVirtualization="True"

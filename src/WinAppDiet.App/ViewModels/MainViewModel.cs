@@ -11,6 +11,9 @@ using WinAppDiet.Core.Removal;
 
 namespace WinAppDiet.App.ViewModels;
 
+/// <summary>목록을 정렬할 열. 이름은 표의 열이 가리키는 행 속성과 같다.</summary>
+public enum AppSort { Name, Location, Finding, Status }
+
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly IReadOnlySet<string> NoPaths = new HashSet<string>();
@@ -113,6 +116,20 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsPrimaryActionDangerous => PrimaryKind == RemovalKind.ForceRemove;
 
     public string PrimaryActionText => PrimaryKind is { } kind ? _text[$"Action_{kind}"] : "";
+
+    public AppSort Sort { get; private set; }
+
+    public bool SortDescending { get; private set; }
+
+    /// <summary>같은 열을 다시 고르면 순서를 뒤집는다. 탭을 바꾸거나 다시 검사해도 유지된다.</summary>
+    public void SortBy(AppSort sort)
+    {
+        (SortDescending, Sort) = (sort == Sort && !SortDescending, sort);
+        var focused = FocusedRow;
+        RefreshRows();
+        // 목록이 바뀌면 표가 선택한 행을 비운다.
+        FocusedRow = focused;
+    }
 
     public bool IsEmpty => !IsBusy && Rows.Count == 0;
 
@@ -287,8 +304,8 @@ public sealed partial class MainViewModel : ObservableObject
             old.PropertyChanged -= OnRowChanged;
         }
 
-        _apps = [.. result.Apps.Select(a => new AppRowViewModel(a, _text)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)];
-        _unlisted = [.. result.Unlisted.Select(f => new AppRowViewModel(f, _text)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)];
+        _apps = [.. result.Apps.Select(a => new AppRowViewModel(a, _text))];
+        _unlisted = [.. result.Unlisted.Select(f => new AppRowViewModel(f, _text))];
         foreach (var row in _apps)
         {
             row.PropertyChanged += OnRowChanged;
@@ -391,10 +408,26 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var source = SelectedTab.Tab == AppTab.Unlisted ? _unlisted : _apps.Where(r => BelongsTo(r, SelectedTab.Tab));
         var search = SearchText.Trim();
-        Rows = [.. source.Where(r => r.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-            || r.Location.Contains(search, StringComparison.OrdinalIgnoreCase))];
+        Rows = [.. Sorted(source.Where(r => r.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+            || r.Location.Contains(search, StringComparison.OrdinalIgnoreCase)))];
         RefreshSelectable();
         OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    /// <summary>값이 없는 행은 방향과 관계없이 끝에 두고, 값이 같으면 이름순으로 둔다.</summary>
+    private IEnumerable<AppRowViewModel> Sorted(IEnumerable<AppRowViewModel> rows)
+    {
+        Func<AppRowViewModel, string> value = Sort switch
+        {
+            AppSort.Location => r => r.Location.Replace('/', '\\').TrimEnd('\\'),
+            AppSort.Finding => r => r.Finding,
+            AppSort.Status => r => r.Status,
+            _ => r => r.Name,
+        };
+        var filledFirst = rows.OrderBy(r => value(r).Length == 0);
+        var comparer = StringComparer.CurrentCultureIgnoreCase;
+        return (SortDescending ? filledFirst.ThenByDescending(value, comparer) : filledFirst.ThenBy(value, comparer))
+            .ThenBy(r => r.Name, comparer);
     }
 
     private void RefreshSelectable() => ChangeSelection(() =>

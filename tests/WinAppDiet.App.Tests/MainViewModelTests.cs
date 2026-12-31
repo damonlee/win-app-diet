@@ -339,6 +339,58 @@ public sealed class MainViewModelTests
         Assert.Equal("Removed", status);
     }
 
+    private static ScannedApp AppAt(string name, string? location) =>
+        new(new InstalledApp(new AppKey(Hive.LocalMachine32, name), name, location, "u.exe", null, "F"), Verdict.Normal, Reason.None);
+
+    [Fact]
+    public async Task Sorts_by_folder_with_unknown_folders_last()
+    {
+        _service.Scan = new ScanResult(
+            [AppAt("A", null), AppAt("B", @"D:\games\z"), AppAt("C", @"C:\Apps"), AppAt("E", @"D:\Games\a\"), AppAt("D", @"D:\Games\a")], []);
+        await Scanned(AppTab.All);
+        Assert.Equal((AppSort.Name, false), (_vm.Sort, _vm.SortDescending));
+        Assert.Equal(["A", "B", "C", "D", "E"], Names);
+
+        _vm.SortBy(AppSort.Location);
+        Assert.Equal(["C", "D", "E", "B", "A"], Names);
+
+        _vm.SortBy(AppSort.Location);
+        Assert.True(_vm.SortDescending);
+        Assert.Equal(["B", "D", "E", "C", "A"], Names);
+
+        _vm.SortBy(AppSort.Name);
+        Assert.False(_vm.SortDescending);
+        Assert.Equal(["A", "B", "C", "D", "E"], Names);
+    }
+
+    [Fact]
+    public async Task Sorting_survives_a_search_a_tab_change_and_a_rescan()
+    {
+        _service.Scan = new ScanResult([AppAt("A", @"D:\2"), AppAt("B", @"D:\1")], []);
+        await Scanned(AppTab.All);
+        _vm.SortBy(AppSort.Location);
+
+        _vm.SearchText = "D:";
+        Assert.Equal(["B", "A"], Names);
+        await Scanned(AppTab.Missing);
+        await Scanned(AppTab.All);
+        Assert.Equal(["B", "A"], Names);
+    }
+
+    [Fact]
+    public async Task Sorting_keeps_the_selection_and_the_focused_row()
+    {
+        await Scanned();
+        Row("CarX").IsSelected = true;
+        _vm.FocusedRow = Row("Astro");
+
+        _vm.SortBy(AppSort.Name);
+
+        Assert.Equal(["CarX", "Astro"], Names);
+        Assert.True(Row("CarX").IsSelected);
+        Assert.Equal("Astro", _vm.FocusedRow?.Name);
+    }
+
     [Fact]
     public void Switching_theme_applies_and_saves_it()
     {
