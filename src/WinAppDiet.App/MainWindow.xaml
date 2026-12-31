@@ -5,7 +5,7 @@
                  xmlns:loc="clr-namespace:WinAppDiet.App.Localization"
                  xmlns:settings="clr-namespace:WinAppDiet.App.Settings"
                  xmlns:views="clr-namespace:WinAppDiet.App.Views"
-                 Title="win-app-diet"
+                 Title="win-app-diet" Icon="/Assets/app.ico"
                  Width="1100" Height="720" MinWidth="800" MinHeight="500"
                  FontFamily="{StaticResource BodyFont}" FontSize="{StaticResource BodySize}"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
@@ -24,7 +24,11 @@
             <RowDefinition x:Name="PanelRow" Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="win-app-diet" />
+        <ui:TitleBar Title="win-app-diet">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="/Assets/app.ico" Width="16" Height="16" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <DockPanel Grid.Row="1" Margin="16,8" LastChildFill="False">
             <ListBox DockPanel.Dock="Left" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Background="Transparent" BorderThickness="0"

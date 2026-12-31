@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>win-app-diet</AssemblyName>
     <RootNamespace>WinAppDiet.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>WinAppDiet.App.Program</StartupObject>
     <Version>0.1.0</Version>
@@ -19,6 +20,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WinAppDiet.Core\WinAppDiet.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System.IO" />
