@@ -32,12 +32,13 @@
 ## File Structure
 
 ```
-WinAppDiet.slnx, Directory.Build.props, .gitignore, THIRD-PARTY-NOTICES.md
+WinAppDiet.slnx, Directory.Build.props, .gitignore, THIRD-PARTY-NOTICES.md, LICENSE
 src/WinAppDiet.Core/
   Model/       Types.cs
   Scanning/    CommandLine.cs, AppReader.cs, AppClassifier.cs, AppScanner.cs, UnlistedFinder.cs, AttemptStore.cs
   Registry/    IUninstallRegistry.cs, WindowsUninstallRegistry.cs, RegFile.cs, BackupStore.cs
-  Files/       IFileSystem.cs, WindowsFileSystem.cs, FolderGuard.cs, IRecycleBin.cs, WindowsRecycleBin.cs
+  Files/       IFileSystem.cs, WindowsFileSystem.cs, FolderGuard.cs, IRecycleBin.cs, WindowsRecycleBin.cs,
+               ShortcutFinder.cs, IProcessInspector.cs, WindowsProcessInspector.cs
   Msi/         IMsiCatalog.cs, WindowsMsiCatalog.cs
   Removal/     IRemovalOperation.cs, RemoveEntryOperation.cs, ForceRemoveOperation.cs, RunUninstallerOperation.cs, RemovalRunner.cs, OperationLog.cs
   Privileged/  IPrivilegedActions.cs, LocalPrivilegedActions.cs, HelperProtocol.cs, HelperServer.cs, ElevatedPrivilegedActions.cs, RoutingPrivilegedActions.cs
@@ -76,12 +77,12 @@ public enum Hive { LocalMachine64, LocalMachine32, CurrentUser }
 public readonly record struct AppKey(Hive Hive, string Name);   // Name은 Uninstall 바로 아래의 키 이름
 public enum Verdict { Unknown, MissingFiles, Broken, Normal }
 public enum Reason { None, DriveUnavailable, AccessDenied, UnparsableCommand, FolderAndUninstallerMissing,
-                     UninstallerMissing, NoUninstallCommand, MsiNotRegistered, UninstallFailed }
+                     UninstallerMissing, NoUninstallCommand, MsiNotRegistered, UninstallFailed, MissingOnExternalDrive }
 public sealed record InstalledApp(AppKey Key, string DisplayName, string? InstallLocation,
     string? UninstallString, string? DisplayIcon, string Fingerprint);
 public sealed record ScannedApp(InstalledApp App, Verdict Verdict, Reason Reason);
 
-public enum PathState { Exists, Missing, DriveUnavailable, AccessDenied }
+public enum PathState { Exists, Missing, MissingOnExternalDrive, DriveUnavailable, AccessDenied }
 public interface IFileSystem {
     PathState GetState(string path);
     string? FindCommand(string fileName);              // PATH, App Paths
@@ -106,7 +107,7 @@ public static class CommandLine { public static ParsedCommand? Parse(string? tex
 | `null`, 공백 | 결과가 `null` | |
 
 - [ ] **Step 2:** 실패를 확인하고 구현한다. 따옴표가 없으면 `.exe/.cmd/.bat` 뒤가 공백이나 끝인 후보를 앞에서부터 보며 존재하는 파일을 고르고, 없으면 첫 후보를 쓴다.
-- [ ] **Step 3:** `WindowsFileSystem`을 구현한다. 드라이브 루트가 준비되지 않았으면 `DriveUnavailable`, `UnauthorizedAccessException`이면 `AccessDenied`를 돌려준다. `File.Exists`만으로는 권한 오류를 구분할 수 없으므로 `File.GetAttributes`의 예외로 나눈다.
+- [ ] **Step 3:** `WindowsFileSystem`을 구현한다. 드라이브 루트가 준비되지 않았으면 `DriveUnavailable`, `UnauthorizedAccessException`이면 `AccessDenied`를 돌려준다. `File.Exists`만으로는 권한 오류를 구분할 수 없으므로 `File.GetAttributes`의 예외로 나눈다. 파일이 없을 때 드라이브가 `Removable`, `Network`이거나 `IOCTL_STORAGE_QUERY_PROPERTY`의 `BusType`이 USB, 1394, SD, MMC이면 `MissingOnExternalDrive`를 돌려준다.
 - [ ] **Step 4:** `dotnet test` 통과 후 커밋 `feat: parse uninstall commands`
 
 ### Task 3: 검사와 판정
@@ -153,6 +154,7 @@ public sealed class AppScanner { public Task<IReadOnlyList<ScannedApp>> ScanAsyn
 | `winget ...`이고 `FindCommand`가 찾음 | `Normal` |
 | 전체 경로가 아닌 명령을 찾지 못함 | `Unknown`, `UnparsableCommand` |
 | 설치 경로의 드라이브가 연결되지 않음 | `Unknown`, `DriveUnavailable` |
+| 폴더와 제거 프로그램이 외장 드라이브에 없음 | `Unknown`, `MissingOnExternalDrive` |
 | MSI이고 폴더 없음, 등록됨 | `Normal` |
 | MSI이고 미등록 | `Broken`, `MsiNotRegistered` |
 | 정상 조건이지만 `WasTried`가 참 | `Broken`, `UninstallFailed` |
@@ -185,9 +187,9 @@ public sealed class BackupStore(string directory) {
 - [ ] **Step 5:** 통합 테스트: 테스트용 `HKCU` 키에서 생성 → 백업 → 삭제 → 복원한 `RegNode`가 처음과 같다. `Create`는 키가 이미 있으면 바꾸지 않고 실패한다.
 - [ ] **Step 6:** `dotnet test` 통과 후 커밋 `feat: back up and restore uninstall entries`
 
-### Task 5: 폴더 안전 조건과 휴지통
+### Task 5: 폴더 안전 조건, 휴지통, 바로가기, 실행 중 확인
 
-**Files:** Create: `Files/FolderGuard.cs`, `Files/IRecycleBin.cs`, `Files/WindowsRecycleBin.cs` / Test: `FolderGuardTests.cs`, `RecycleBinTests.cs`
+**Files:** Create: `Files/FolderGuard.cs`, `Files/IRecycleBin.cs`, `Files/WindowsRecycleBin.cs`, `Files/ShortcutFinder.cs`, `Files/IProcessInspector.cs`, `Files/WindowsProcessInspector.cs` / Test: `FolderGuardTests.cs`, `RecycleBinTests.cs`, `ShortcutFinderTests.cs`, `ProcessInspectorTests.cs`
 
 **Interfaces — Produces:**
 
@@ -197,7 +199,13 @@ public sealed class FolderGuard(IFileSystem fs, IReadOnlyList<string> protectedF
     public static IReadOnlyList<string> SystemFolders();
     public GuardResult Check(InstalledApp target, IEnumerable<InstalledApp> allApps);
 }
-public interface IRecycleBin { void Send(string folder); }  // 실패하면 IOException
+public interface IRecycleBin { void Send(string path); }  // 폴더 또는 .lnk, 실패하면 IOException
+public sealed record Shortcut(string Path, string TargetPath, bool IsCommon);
+public interface IShortcutSource { IReadOnlyList<Shortcut> List(); }   // 시작 메뉴와 바탕 화면, 사용자와 공용
+public sealed class ShortcutFinder(IShortcutSource source, IFileSystem fs, FolderGuard guard) {
+    public IReadOnlyList<Shortcut> FindBroken(InstalledApp app, IEnumerable<InstalledApp> allApps);
+}
+public interface IProcessInspector { IReadOnlyList<string> FindRunning(string folder); }
 ```
 
 - [ ] **Step 1:** `FolderGuard` 테스트:
@@ -217,7 +225,9 @@ public interface IRecycleBin { void Send(string folder); }  // 실패하면 IOEx
 - [ ] **Step 2:** 구현한다. 환경 변수를 풀고 `Path.GetFullPath`로 정리한 뒤 구분자 단위로 비교한다. Windows 폴더만 하위까지 막고, 나머지 보호 폴더는 자신과 상위를 막는다. 보호 목록에는 바탕 화면, 문서, 다운로드, `ProgramData`, `AppData`의 각 폴더, `Common Files`를 포함한다. 다른 앱의 경로는 `InstallLocation`과 제거 프로그램의 폴더를 모두 쓴다.
 - [ ] **Step 3:** `WindowsRecycleBin`을 `IFileOperation`과 `FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING | FOF_NO_UI`로 구현한다. 영구 삭제로 바뀔 상황은 progress sink의 `PreDeleteItem`에서 `TSF_DELETE_RECYCLE_IF_POSSIBLE`이 없으면 중단한다. 끝난 뒤 폴더가 남아 있거나 작업이 중단됐으면 `IOException`을 던진다.
 - [ ] **Step 4:** 통합 테스트: 임시 폴더에 만든 작은 폴더를 보내면 원래 위치에서 사라지고 휴지통에 나타난다. 테스트가 만든 항목만 정리한다.
-- [ ] **Step 5:** `dotnet test` 통과 후 커밋 `feat: guard and recycle app folders`
+- [ ] **Step 5:** `ShortcutFinder` 테스트: 대상이 없고 설치 폴더 안이면 나온다. 대상이 있거나, 폴더 밖이거나(`D:\Games\AB`와 `D:\Games\A` 구분), 상태가 `Missing`이 아니거나, `InstallLocation`이 없거나, `FolderGuard`가 `Allowed`가 아니면 빠진다. `.lnk`는 `IShellLinkW`로 읽기만 하고 `Resolve`는 부르지 않는다.
+- [ ] **Step 6:** `WindowsProcessInspector`는 `QueryFullProcessImageNameW`로 실행 경로를 얻어 폴더 안의 프로세스 이름을 돌려준다. 테스트는 임시 폴더에 복사한 실행 파일을 직접 띄워 확인하고, 띄운 프로세스만 종료한다.
+- [ ] **Step 7:** `dotnet test` 통과 후 커밋 `feat: guard folders and find broken shortcuts`
 
 ### Task 6: 삭제 작업과 로그
 
@@ -231,11 +241,12 @@ public sealed record LogEntry(DateTime Time, LogKind Kind, string Detail, bool F
 public interface IOperationLog { void Write(LogKind kind, string detail, bool failed = false); }
 public sealed class FileOperationLog(string path, Action<LogEntry> onEntry) : IOperationLog, IDisposable;
 
-public enum Outcome { Removed, Skipped, Failed, Cancelled, StillInstalled, RestartRequired, NeedsEntryOnlyConfirmation }
+public enum Outcome { Removed, Skipped, Failed, Cancelled, StillInstalled, RestartRequired, InUse, NeedsEntryOnlyConfirmation }
 public sealed record OperationResult(Outcome Outcome, string? Detail = null);
 public interface IPrivilegedActions {
     Task DeleteKeyAsync(AppKey key, string fingerprint, CancellationToken ct);
     Task RecycleFolderAsync(AppKey key, string fingerprint, CancellationToken ct); // 폴더는 키에서 직접 읽음
+    Task RecycleShortcutAsync(AppKey key, string fingerprint, string shortcutPath, CancellationToken ct);
     Task RestoreAsync(string regText, CancellationToken ct);
 }
 public interface IRemovalOperation { Task<OperationResult> RunAsync(ScannedApp app, IOperationLog log, CancellationToken ct); }
@@ -245,15 +256,18 @@ public sealed class RemovalRunner {
 }
 ```
 
-`RemoveEntryOperation`, `ForceRemoveOperation(bool entryOnly)`, `RunUninstallerOperation`이 `IRemovalOperation`을 구현한다. `LocalPrivilegedActions`는 실행 직전에 `Fingerprint`를 다시 비교하고, 폴더는 `FolderGuard`도 다시 검사한다.
+`RemoveEntryOperation(IReadOnlySet<string> excludedShortcuts)`, `ForceRemoveOperation(bool entryOnly)`, `RunUninstallerOperation`이 `IRemovalOperation`을 구현한다. `LocalPrivilegedActions`는 실행 직전에 `Fingerprint`를 다시 비교하고, 폴더는 `FolderGuard`도, 바로가기는 `ShortcutFinder` 결과에 있는지도 다시 검사한다.
 
 - [ ] **Step 1:** `RemoveEntryOperation` 테스트
   - 성공하면 로그 종류의 순서는 `Check, Backup, Read…, Delete, Verify`이고 결과는 `Removed`다.
   - 백업이 실패하면 `Failed`이고 키가 남는다.
   - `Fingerprint`나 판정이 바뀌었으면 `Skipped`이고 키가 남는다.
   - 키가 이미 없으면 `Skipped`다.
+  - 깨진 바로가기는 백업 뒤, 키 삭제 전에 휴지통으로 보낸다. 제외한 것은 남긴다. 바로가기 실패는 로그에 남기고 키는 지운다.
 - [ ] **Step 2:** `ForceRemoveOperation` 테스트
   - 허용된 폴더는 휴지통으로 보낸 뒤 키를 지운다.
+  - 폴더 안의 프로그램이 실행 중이면 `InUse`와 프로그램 이름을 돌려주고 아무것도 바꾸지 않는다.
+  - `CurrentUser` 앱의 폴더가 권한 부족으로 실패하면 `NeedsEntryOnlyConfirmation`이고 키가 남는다.
   - 휴지통 이동이 실패하면 `Failed`이고 키가 남는다.
   - 폴더가 이미 없거나 `NotSpecified`면 키만 지운다.
   - 그 밖의 `GuardResult`는 `NeedsEntryOnlyConfirmation`이고 아무것도 바뀌지 않는다. `entryOnly: true`면 폴더를 두고 키만 지운다.
@@ -278,14 +292,14 @@ public sealed class RemovalRunner {
 
 **Interfaces — Produces:** `ElevatedPrivilegedActions : IPrivilegedActions, IAsyncDisposable`, `RoutingPrivilegedActions(IPrivilegedActions local, IPrivilegedActions elevated)`, `HelperServer.RunAsync(Stream pipe, IPrivilegedActions actions, CancellationToken ct)`
 
-- 한 줄에 JSON 하나를 보낸다. 요청은 `{id, op: "delete"|"recycle"|"restore", key?, fingerprint?, regText?}`, 응답은 `{id, ok, error?}`이며 한 줄은 최대 4 MiB다.
+- 한 줄에 JSON 하나를 보낸다. 요청은 `{id, op: "delete"|"recycle"|"shortcut"|"restore", key?, fingerprint?, path?, regText?}`, 응답은 `{id, ok, error?}`이며 한 줄은 최대 4 MiB다.
 - 메인 앱이 무작위 이름의 pipe 서버를 만들고, 현재 사용자와 Administrators만 접근하게 한다. 연결된 프로세스 ID가 직접 실행한 도우미와 다르면 끊는다.
 - 한 번의 일괄 작업에서 도우미 하나를 재사용하므로 UAC는 한 번만 뜬다. pipe가 끊기면 도우미는 종료한다.
 
 - [ ] **Step 1:** `HelperServer` 테스트(메모리 안의 pipe 사용): 허용된 키는 처리한다. `CurrentUser` 키, `\`가 든 키 이름, 모르는 `op`, 너무 긴 줄, 잘못된 JSON은 거부하고 레지스트리를 바꾸지 않는다. `restore`는 `RegFile.Parse`를 통과한 것만 적용한다.
-- [ ] **Step 2:** `RoutingPrivilegedActions` 테스트: `CurrentUser` 키의 삭제와 복원은 항상 local, `LocalMachine*`은 elevated로 간다. 폴더는 local로 먼저 시도하고 `UnauthorizedAccessException`일 때만 elevated로 간다.
+- [ ] **Step 2:** `RoutingPrivilegedActions` 테스트: `CurrentUser` 키의 삭제와 복원은 항상 local, `LocalMachine*`은 elevated로 간다. 폴더와 바로가기는 local로 먼저 시도하고 `UnauthorizedAccessException`일 때만 elevated로 간다. `CurrentUser` 앱은 elevated로 보내지 않고 예외를 그대로 전달한다.
 - [ ] **Step 3:** 실패 테스트: 도우미 실행이 1223으로 실패하면 `OperationCanceledException`이고, `RemovalRunner`는 남은 앱을 모두 `Cancelled`로 끝낸다. 요청 중 pipe가 끊기면 5초 안에 `IOException`이며 멈춰 있지 않는다.
-- [ ] **Step 4:** 구현한다. 도우미는 `ProcessStartInfo { Verb = "runas", UseShellExecute = true }`로 실행한다. 도우미 계정의 SID가 메인 앱과 다르면 `recycle`을 거부한다. 다른 계정의 휴지통으로 들어가기 때문이다.
+- [ ] **Step 4:** 구현한다. 도우미는 `ProcessStartInfo { Verb = "runas", UseShellExecute = true }`로 실행한다. 도우미 계정의 SID가 메인 앱과 다르면 `recycle`과 `shortcut`을 거부한다. 다른 계정의 휴지통으로 들어가기 때문이다.
 - [ ] **Step 5:** `dotnet test` 통과 후 커밋 `feat: run privileged actions in an elevated helper`
 
 ### Task 9: 다국어와 설정
@@ -344,7 +358,7 @@ public sealed class AppSettings { AppLanguage Language; double PanelHeight = 240
   - 작업 중에는 검사, 실행, 복원이 비활성화되고 중지만 활성화된다.
   - `NeedsEntryOnlyConfirmation`이면 다시 묻고, 동의한 항목만 `entryOnly: true`로 실행한다.
 - [ ] **Step 2:** 실패를 확인하고 구현한다. 검사는 UI 스레드 밖에서 하고, 새로 검사하면 이전 결과를 취소한다.
-- [ ] **Step 3:** 화면을 만든다. 표는 행 가상화를 켜고 체크, 이름, 설치 경로, 판정 근거, 상태 열을 둔다. 확인 창에는 앱 이름, 레지스트리 키 전체 경로, 휴지통으로 보낼 폴더를 스크롤 목록으로 보여 준다. 제목 표시줄에 언어 선택을 둔다. `Tokens.xaml`에 설계 문서의 폰트, 크기, 간격, 로그 색상을 둔다.
+- [ ] **Step 3:** 화면을 만든다. 표는 행 가상화를 켜고 체크, 이름, 설치 경로, 판정 근거, 상태 열을 둔다. 확인 창에는 앱 이름, 레지스트리 키 전체 경로, 휴지통으로 보낼 폴더, 깨진 바로가기(체크를 풀어 제외 가능)를 스크롤 목록으로 보여 준다. 제목 표시줄에 언어 선택을 둔다. `Tokens.xaml`에 설계 문서의 폰트, 크기, 간격, 로그 색상을 둔다.
 - [ ] **Step 4:** 앱을 실행해 **읽기 전용으로** 확인한다. 검사 결과가 조사 수치(파일 없음 27)와 맞고 winget 앱과 Steam 게임이 빠졌는지, 두 언어에서 잘리는 글자가 없는지 본다. 차이가 있으면 원인을 기록한다.
 - [ ] **Step 5:** 커밋 `feat: add main window`
 
