@@ -33,7 +33,9 @@ public static class DesignData
         Localizer.Instance.SetLanguage(AppLanguage.Auto, CultureInfo.CurrentUICulture);
         var model = new MainViewModel(new SampleAppService(TimeSpan.Zero), new Dialogs(), Localizer.Instance, new AppSettings(), _ => { }, _ => { });
         model.ScanCommand.Execute(null);
-        model.Rows[0].IsSelected = true;
+        // 폴더 아이콘까지 모든 요소가 보이는 탭을 연다.
+        model.SelectedTab = model.Tabs.Single(t => t.Tab == AppTab.All);
+        model.Rows.First(r => r.CanSelect).IsSelected = true;
         LogEntry[] log =
         [
             new(Time, LogKind.App, "Old Game"),

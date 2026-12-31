@@ -62,6 +62,11 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
 	}
 
+	private void AppTable_Loaded(object sender, RoutedEventArgs e)
+	{
+
+	}
+
 	private void OnSplitterDragCompleted(object sender, DragCompletedEventArgs e)
     {
         _settings.PanelHeight = PanelRow.ActualHeight;

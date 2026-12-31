@@ -11,6 +11,8 @@ public class DesignDataTests
         var model = DesignData.Main;
         Assert.NotEmpty(model.Rows);
         Assert.Equal(1, model.SelectedCount);
+        Assert.Contains(model.Rows, r => r.CanOpenFolder);
+        Assert.Contains(model.Rows, r => !r.CanOpenFolder);
         Assert.All(model.Tabs, t => Assert.True(t.Count > 0));
         Assert.NotEmpty(model.Panel.Lines);
         Assert.NotEmpty(DesignData.Confirm.Sections);
