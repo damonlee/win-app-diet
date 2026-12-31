@@ -1,0 +1,292 @@
+using System.Globalization;
+using WinAppDiet.App.Localization;
+using WinAppDiet.App.Services;
+using WinAppDiet.App.Settings;
+using WinAppDiet.App.ViewModels;
+using WinAppDiet.Core;
+using WinAppDiet.Core.Files;
+using WinAppDiet.Core.Registry;
+using WinAppDiet.Core.Removal;
+using WinAppDiet.Core.Scanning;
+
+namespace WinAppDiet.App.Tests;
+
+public sealed class MainViewModelTests
+{
+    private readonly FakeService _service = new();
+    private readonly FakeDialogs _dialogs = new();
+    private readonly Localizer _text = new();
+    private readonly MainViewModel _vm;
+
+    public MainViewModelTests()
+    {
+        _text.SetLanguage(AppLanguage.English, CultureInfo.InvariantCulture);
+        _service.Scan = new ScanResult(
+        [
+            App("Astro", Verdict.MissingFiles, Reason.FolderAndUninstallerMissing),
+            App("CarX", Verdict.MissingFiles, Reason.FolderAndUninstallerMissing),
+            App("Whale", Verdict.Broken, Reason.UninstallerMissing),
+            App("Tried", Verdict.Broken, Reason.UninstallFailed),
+            App("Steam", Verdict.Normal, Reason.None),
+            App("Usb", Verdict.Unknown, Reason.DriveUnavailable),
+        ], [new UnlistedFolder(@"C:\Program Files\Disk", @"C:\Program Files\Disk\d.exe")]);
+        _vm = new MainViewModel(_service, _dialogs, _text, new AppSettings(), _ => { });
+    }
+
+    private static ScannedApp App(string name, Verdict verdict, Reason reason) =>
+        new(new InstalledApp(new AppKey(Hive.LocalMachine32, name), name, $@"D:\Games\{name}", "u.exe", null, "F"), verdict, reason);
+
+    private async Task<MainViewModel> Scanned(AppTab tab = AppTab.Missing)
+    {
+        await _vm.ScanCommand.ExecuteAsync(null);
+        _vm.SelectedTab = _vm.Tabs.Single(t => t.Tab == tab);
+        return _vm;
+    }
+
+    private AppRowViewModel Row(string name) => _vm.Rows.Single(r => r.Name == name);
+
+    private string[] Names => [.. _vm.Rows.Select(r => r.Name)];
+
+    [Fact]
+    public async Task Nothing_is_selected_after_a_scan()
+    {
+        await Scanned();
+        Assert.Equal(["Astro", "CarX"], Names);
+        Assert.DoesNotContain(_vm.Rows, r => r.IsSelected);
+        Assert.False(_vm.PrimaryActionCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Tabs_show_counts_and_their_own_rows()
+    {
+        await Scanned();
+        Assert.Equal([2, 2, 1, 6], _vm.Tabs.Select(t => t.Count));
+        await Scanned(AppTab.Broken);
+        Assert.Equal(["Tried", "Whale"], Names);
+        await Scanned(AppTab.Unlisted);
+        Assert.Equal(["Disk"], Names);
+        await Scanned(AppTab.All);
+        Assert.Equal(6, _vm.Rows.Count);
+    }
+
+    [Theory]
+    [InlineData("astr", "Astro")]
+    [InlineData(@"games\CARX", "CarX")]
+    public async Task Search_ignores_case_in_name_and_path(string search, string expected)
+    {
+        await Scanned();
+        _vm.SearchText = search;
+        Assert.Equal([expected], Names);
+    }
+
+    [Fact]
+    public async Task Only_suitable_rows_can_be_selected()
+    {
+        await Scanned(AppTab.All);
+        Assert.Equal(["Steam", "Tried"], _vm.Rows.Where(r => r.CanSelect).Select(r => r.Name));
+
+        Row("Usb").IsSelected = true;
+        Assert.False(Row("Usb").IsSelected);
+
+        await Scanned(AppTab.Unlisted);
+        Assert.False(_vm.Rows[0].CanSelect);
+    }
+
+    [Theory]
+    [InlineData(AppTab.Missing, "Astro", RemovalKind.RemoveEntry, "Remove from list", false)]
+    [InlineData(AppTab.Broken, "Whale", RemovalKind.ForceRemove, "Force remove", true)]
+    [InlineData(AppTab.All, "Steam", RemovalKind.Uninstall, "Uninstall", false)]
+    public async Task The_main_button_follows_the_tab(AppTab tab, string name, RemovalKind kind, string label, bool dangerous)
+    {
+        await Scanned(tab);
+        Assert.Equal((label, true, dangerous), (_vm.PrimaryActionText, _vm.HasPrimaryAction, _vm.IsPrimaryActionDangerous));
+        Row(name).IsSelected = true;
+
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        var request = Assert.Single(_service.Requests);
+        Assert.Equal((kind, name), (request.Kind, Assert.Single(request.Apps).App.DisplayName));
+        Assert.Equal("Removed", Row(name).Status);
+        Assert.False(Row(name).CanSelect);
+        Assert.False(Row(name).IsSelected);
+    }
+
+    [Fact]
+    public async Task Unlisted_folders_can_only_be_opened()
+    {
+        await Scanned(AppTab.Unlisted);
+        Assert.False(_vm.HasPrimaryAction);
+        _vm.OpenFolderCommand.Execute(_vm.Rows[0]);
+        Assert.Equal([@"C:\Program Files\Disk"], _dialogs.Opened);
+    }
+
+    [Fact]
+    public async Task Hidden_selections_are_never_processed()
+    {
+        await Scanned();
+        Row("Astro").IsSelected = true;
+        Row("CarX").IsSelected = true;
+        _vm.SearchText = "astro";
+        Assert.Equal(1, _vm.SelectedCount);
+
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.Equal("Astro", Assert.Single(_service.Requests[0].Apps).App.DisplayName);
+    }
+
+    [Fact]
+    public async Task Changing_tabs_clears_the_selection()
+    {
+        await Scanned(AppTab.Broken);
+        Row("Tried").IsSelected = true;
+        await Task.Yield();
+        _vm.SelectedTab = _vm.Tabs.Single(t => t.Tab == AppTab.All);
+        Assert.Equal(0, _vm.SelectedCount);
+    }
+
+    [Fact]
+    public async Task Select_all_covers_selectable_rows_only()
+    {
+        await Scanned(AppTab.All);
+        _vm.AllSelected = true;
+        Assert.Equal(2, _vm.SelectedCount);
+        _vm.AllSelected = false;
+        Assert.Equal(0, _vm.SelectedCount);
+    }
+
+    [Fact]
+    public async Task Declining_starts_nothing()
+    {
+        await Scanned();
+        Row("Astro").IsSelected = true;
+        _dialogs.Answer = _ => null;
+
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.Empty(_service.Requests);
+        Assert.False(_vm.IsBusy);
+        Assert.True(Row("Astro").IsSelected);
+    }
+
+    [Fact]
+    public async Task Confirmation_shows_the_real_targets()
+    {
+        var link = new Shortcut(@"C:\Menu\A.lnk", @"D:\Games\Astro\a.exe", false);
+        _service.Plan = new RemovalPlan([@"HKLM\A"], [@"D:\Games\Astro"], [link], []);
+        _dialogs.Answer = _ => new ConfirmResult(new HashSet<string> { link.Path });
+        await Scanned();
+        Row("Astro").IsSelected = true;
+
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        var shown = Assert.Single(_dialogs.Requests);
+        Assert.Equal([@"HKLM\A", @"D:\Games\Astro"], shown.Sections.SelectMany(s => s.Items));
+        Assert.Equal([link], shown.Shortcuts);
+        Assert.Contains(link.Path, _service.Requests[0].ExcludedShortcuts);
+    }
+
+    [Fact]
+    public async Task Only_stop_is_available_while_working()
+    {
+        await Scanned();
+        Row("Astro").IsSelected = true;
+        _service.Gate = new TaskCompletionSource();
+        Assert.False(_vm.StopCommand.CanExecute(null));
+
+        var running = _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.True(_vm.IsBusy);
+        Assert.Equal("Working", Row("Astro").Status);
+        Assert.False(_vm.ScanCommand.CanExecute(null));
+        Assert.False(_vm.PrimaryActionCommand.CanExecute(null));
+        Assert.False(_vm.RestoreCommand.CanExecute(null));
+        Assert.True(_vm.StopCommand.CanExecute(null));
+        Assert.True(_vm.Panel.IsExpanded);
+        Assert.False(Row("CarX").CanSelect);
+
+        _vm.StopCommand.Execute(null);
+        Assert.True(_service.Stop.IsCancellationRequested);
+        _service.Gate.SetResult();
+        await running;
+        Assert.False(_vm.IsBusy);
+        Assert.True(_vm.ScanCommand.CanExecute(null));
+        Assert.True(Row("CarX").CanSelect);
+    }
+
+    [Fact]
+    public async Task Asks_again_before_leaving_a_folder_behind()
+    {
+        await Scanned(AppTab.Broken);
+        Row("Whale").IsSelected = true;
+        Row("Tried").IsSelected = true;
+        _service.Result = (request, app) => request.Kind == RemovalKind.ForceRemove && app.App.DisplayName == "Whale"
+            ? new(Outcome.NeedsEntryOnlyConfirmation, nameof(GuardResult.ProtectedFolder))
+            : new(Outcome.Removed);
+
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, _dialogs.Requests.Count);
+        Assert.Contains("Whale", _dialogs.Requests[1].Sections[0].Items[0]);
+        Assert.Contains("System folder", _dialogs.Requests[1].Sections[0].Items[0]);
+        Assert.Equal((RemovalKind.ForceRemoveEntryOnly, "Whale"), (_service.Requests[1].Kind, Assert.Single(_service.Requests[1].Apps).App.DisplayName));
+        Assert.Equal("Removed", Row("Whale").Status);
+    }
+
+    [Fact]
+    public async Task Failure_details_are_shown()
+    {
+        await Scanned(AppTab.Broken);
+        Row("Whale").IsSelected = true;
+        _service.Result = (_, _) => new(Outcome.InUse, "game.exe");
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+        Assert.Equal("In use: game.exe", Row("Whale").Status);
+        Assert.True(Row("Whale").CanSelect);
+    }
+
+    [Fact]
+    public async Task A_failed_scan_is_reported_and_can_be_retried()
+    {
+        _service.ScanError = new IOException("boom");
+        await _vm.ScanCommand.ExecuteAsync(null);
+        Assert.Equal("The check failed: boom", _vm.Message);
+        Assert.True(_vm.ScanCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Restores_the_chosen_backup_and_rescans()
+    {
+        await Scanned();
+        var backup = new BackupInfo("p", new AppKey(Hive.LocalMachine32, "Old"), "Old", DateTime.Now);
+        _service.Backups.Add(backup);
+        _service.Scan = _service.Scan with { Apps = [App("Old", Verdict.Normal, Reason.None)] };
+
+        await _vm.RestoreCommand.ExecuteAsync(null);
+
+        Assert.Equal([backup], _service.Restored);
+        Assert.Equal("Restored: Old", _vm.Message);
+        Assert.Equal(1, _vm.Tabs.Single(t => t.Tab == AppTab.All).Count);
+
+        _service.RestoreError = new IOException("exists");
+        await _vm.RestoreCommand.ExecuteAsync(null);
+        Assert.Equal("Could not restore Old: exists", _vm.Message);
+    }
+
+    [Fact]
+    public async Task Focusing_a_row_shows_its_registry_entry()
+    {
+        await Scanned();
+        _vm.FocusedRow = Row("Astro");
+        await Task.Yield();
+        Assert.Equal("REG Astro", _vm.Panel.RegistryText);
+    }
+
+    [Fact]
+    public async Task Switching_language_updates_everything()
+    {
+        await Scanned();
+        _vm.Language = AppLanguage.Korean;
+        Assert.Equal("폴더와 제거 프로그램 없음", Row("Astro").Finding);
+        Assert.Equal("목록에서 제거", _vm.PrimaryActionText);
+        Assert.Equal("파일 없음", _vm.Tabs[0].Title);
+    }
+}

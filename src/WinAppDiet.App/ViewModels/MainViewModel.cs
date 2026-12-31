@@ -1,0 +1,411 @@
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using WinAppDiet.App.Localization;
+using WinAppDiet.App.Services;
+using WinAppDiet.App.Settings;
+using WinAppDiet.Core;
+using WinAppDiet.Core.Registry;
+using WinAppDiet.Core.Removal;
+
+namespace WinAppDiet.App.ViewModels;
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly IAppService _service;
+    private readonly IDialogs _dialogs;
+    private readonly Localizer _text;
+    private readonly AppSettings _settings;
+    private readonly Action<AppSettings> _saveSettings;
+    private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
+    private List<AppRowViewModel> _apps = [], _unlisted = [];
+    private CancellationTokenSource? _stop;
+    private bool _changingSelection;
+
+    [ObservableProperty]
+    private IReadOnlyList<AppRowViewModel> _rows = [];
+
+    [ObservableProperty]
+    private AppTabViewModel _selectedTab;
+
+    [ObservableProperty]
+    private string _searchText = "";
+
+    [ObservableProperty]
+    private AppRowViewModel? _focusedRow;
+
+    [ObservableProperty]
+    private string _message = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(PrimaryActionCommand), nameof(RestoreCommand))]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    private bool _isRemoving;
+
+    [ObservableProperty]
+    private int _progressDone;
+
+    [ObservableProperty]
+    private int _progressTotal;
+
+    public MainViewModel(IAppService service, IDialogs dialogs, Localizer text, AppSettings settings, Action<AppSettings> saveSettings)
+    {
+        (_service, _dialogs, _text, _settings, _saveSettings) = (service, dialogs, text, settings, saveSettings);
+        Tabs = [.. Enum.GetValues<AppTab>().Select(t => new AppTabViewModel(t, text))];
+        _selectedTab = Tabs[0];
+        Panel = new LogPanelViewModel(dialogs, service.LogFolder);
+    }
+
+    public IReadOnlyList<AppTabViewModel> Tabs { get; }
+
+    public LogPanelViewModel Panel { get; }
+
+    public IReadOnlyList<AppLanguage> Languages { get; } = Enum.GetValues<AppLanguage>();
+
+    public AppLanguage Language
+    {
+        get => _settings.Language;
+        set
+        {
+            _settings.Language = value;
+            _saveSettings(_settings);
+            _text.SetLanguage(value, CultureInfo.InstalledUICulture);
+            Message = "";
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PrimaryActionText));
+            OnPropertyChanged(nameof(SelectionText));
+            foreach (var tab in Tabs)
+            {
+                tab.Refresh();
+            }
+
+            foreach (var row in _apps.Concat(_unlisted))
+            {
+                row.Refresh();
+            }
+        }
+    }
+
+    public int SelectedCount => Rows.Count(r => r.IsSelected);
+
+    public string SelectionText => HasPrimaryAction ? _text.Format("Selected_Count", SelectedCount) : "";
+
+    public bool HasPrimaryAction => PrimaryKind is not null;
+
+    public bool IsPrimaryActionDangerous => PrimaryKind == RemovalKind.ForceRemove;
+
+    public string PrimaryActionText => PrimaryKind is { } kind ? _text[$"Action_{kind}"] : "";
+
+    public bool IsEmpty => !IsBusy && Rows.Count == 0;
+
+    /// <summary>선택할 수 있는 행이 모두 선택되었는지.</summary>
+    public bool AllSelected
+    {
+        get => Rows.Any(r => r.CanSelect) && Rows.Where(r => r.CanSelect).All(r => r.IsSelected);
+        set => ChangeSelection(() =>
+        {
+            foreach (var row in Rows)
+            {
+                row.IsSelected = value;
+            }
+        });
+    }
+
+    private RemovalKind? PrimaryKind => SelectedTab.Tab switch
+    {
+        AppTab.Missing => RemovalKind.RemoveEntry,
+        AppTab.Broken => RemovalKind.ForceRemove,
+        AppTab.All => RemovalKind.Uninstall,
+        _ => null,
+    };
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task ScanAsync() => WhileBusyAsync(async () =>
+    {
+        Message = _text["Scan_Running"];
+        try
+        {
+            await LoadAsync();
+            Message = "";
+        }
+        catch (Exception e)
+        {
+            Message = _text.Format("Scan_Failed", e.Message);
+        }
+    });
+
+    [RelayCommand(CanExecute = nameof(CanRunPrimaryAction))]
+    private Task PrimaryActionAsync() => WhileBusyAsync(async () =>
+    {
+        var kind = PrimaryKind!.Value;
+        // 화면에 보이는 선택만 처리한다. 검색으로 가려진 항목은 확인할 수 없기 때문이다.
+        var rows = Rows.Where(r => r.IsSelected).ToList();
+        try
+        {
+            if (await ConfirmAsync(kind, rows) is not { } confirmed)
+            {
+                return;
+            }
+
+            await RunAsync(kind, rows, confirmed.ExcludedShortcuts);
+            var leftovers = rows.Where(r => r.Result?.Outcome == Outcome.NeedsEntryOnlyConfirmation).ToList();
+            if (leftovers.Count > 0 && await ConfirmEntryOnlyAsync(leftovers) is not null)
+            {
+                await RunAsync(RemovalKind.ForceRemoveEntryOnly, leftovers, confirmed.ExcludedShortcuts);
+            }
+        }
+        catch (Exception e)
+        {
+            Message = e.Message;
+        }
+    });
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task RestoreAsync() => WhileBusyAsync(async () =>
+    {
+        BackupInfo? backup = null;
+        try
+        {
+            backup = await _dialogs.PickBackupAsync(await _service.ListBackupsAsync());
+            if (backup is null)
+            {
+                return;
+            }
+
+            Panel.ShowLog();
+            await _service.RestoreAsync(backup, Panel.Enqueue);
+            await LoadAsync();
+            Message = _text.Format("Restore_Done", backup.DisplayName);
+        }
+        catch (OperationCanceledException)
+        {
+            Message = _text.Of(Outcome.Cancelled);
+        }
+        catch (Exception e)
+        {
+            Message = _text.Format("Restore_Failed", backup?.DisplayName ?? "", e.Message);
+        }
+    });
+
+    [RelayCommand(CanExecute = nameof(IsRemoving))]
+    private void Stop() => _stop?.Cancel();
+
+    [RelayCommand]
+    private void OpenFolder(AppRowViewModel row) => _dialogs.OpenFolder(row.Location);
+
+    private bool IsIdle => !IsBusy;
+
+    private bool CanRunPrimaryAction => IsIdle && HasPrimaryAction && SelectedCount > 0;
+
+    partial void OnSelectedTabChanged(AppTabViewModel value)
+    {
+        ChangeSelection(() => _apps.ForEach(r => r.Deselect()));
+        OnPropertyChanged(nameof(PrimaryActionText));
+        OnPropertyChanged(nameof(HasPrimaryAction));
+        OnPropertyChanged(nameof(IsPrimaryActionDangerous));
+        RefreshRows();
+    }
+
+    partial void OnSearchTextChanged(string value) => RefreshRows();
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        RefreshSelectable();
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    async partial void OnFocusedRowChanged(AppRowViewModel? value)
+    {
+        string? content = null;
+        if (value?.App is { } app)
+        {
+            try
+            {
+                content = await _service.ReadRegistryTextAsync(app.App.Key);
+            }
+            catch (Exception e)
+            {
+                content = e.Message;
+            }
+        }
+
+        // 읽는 동안 다른 행을 골랐으면 버린다.
+        if (value == FocusedRow)
+        {
+            Panel.RegistryText = content ?? "";
+        }
+    }
+
+    private async Task WhileBusyAsync(Func<Task> work)
+    {
+        IsBusy = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await _service.ScanAsync(CancellationToken.None);
+        foreach (var old in _apps)
+        {
+            old.PropertyChanged -= OnRowChanged;
+        }
+
+        _apps = [.. result.Apps.Select(a => new AppRowViewModel(a, _text)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)];
+        _unlisted = [.. result.Unlisted.Select(f => new AppRowViewModel(f, _text)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)];
+        foreach (var row in _apps)
+        {
+            row.PropertyChanged += OnRowChanged;
+        }
+
+        RefreshCounts();
+        RefreshRows();
+    }
+
+    private async Task<ConfirmResult?> ConfirmAsync(RemovalKind kind, List<AppRowViewModel> rows)
+    {
+        var plan = await _service.PlanAsync(kind, [.. rows.Select(r => r.App!)]);
+        ConfirmSection[] sections =
+        [
+            new(_text["Confirm_Commands"], plan.Commands),
+            new(_text["Confirm_Keys"], plan.Keys),
+            new(_text["Confirm_Folders"], plan.Folders),
+        ];
+        return await _dialogs.ConfirmAsync(new ConfirmRequest(
+            _text.Format($"Confirm_{kind}", rows.Count),
+            _text[kind == RemovalKind.Uninstall ? "Confirm_UninstallNote" : "Confirm_BackupNote"],
+            PrimaryActionText,
+            IsPrimaryActionDangerous,
+            [.. sections.Where(s => s.Items.Count > 0)],
+            plan.Shortcuts));
+    }
+
+    private Task<ConfirmResult?> ConfirmEntryOnlyAsync(List<AppRowViewModel> rows) => _dialogs.ConfirmAsync(new ConfirmRequest(
+        _text.Format("Confirm_EntryOnly", rows.Count),
+        _text["Confirm_EntryOnlyNote"],
+        _text["Action_RemoveEntry"],
+        false,
+        [new ConfirmSection(_text["Confirm_Keys"],
+            [.. rows.Select(r => $"{r.Name} ({AppRowViewModel.DescribeDetail(r.Result!.Detail ?? "", _text)}): {r.Location}")])],
+        []));
+
+    private async Task RunAsync(RemovalKind kind, List<AppRowViewModel> rows, IReadOnlySet<string> excludedShortcuts)
+    {
+        var byKey = rows.ToDictionary(r => r.App!.App.Key);
+        rows.ForEach(r => r.SetState(RowState.Waiting));
+        (ProgressDone, ProgressTotal) = (0, rows.Count);
+        Message = "";
+        Panel.ShowLog();
+        _stop = new CancellationTokenSource();
+        IsRemoving = true;
+        try
+        {
+            await _service.RunAsync(
+                new RemovalRequest(kind, [.. rows.Select(r => r.App!)], excludedShortcuts),
+                (key, result) => OnUi(() =>
+                {
+                    byKey[key].SetState(result is null ? RowState.Running : RowState.Done, result);
+                    ProgressDone += result is null ? 0 : 1;
+                }),
+                Panel.Enqueue,
+                _stop.Token);
+        }
+        finally
+        {
+            IsRemoving = false;
+            _stop.Dispose();
+            _stop = null;
+            foreach (var row in rows.Where(r => r.Result is null))
+            {
+                row.SetState(RowState.Idle);
+            }
+
+            var succeeded = rows.Count(r => r.Result?.Outcome is Outcome.Removed or Outcome.RestartRequired);
+            Message = _text.Format("Progress_Summary", succeeded, rows.Count - succeeded);
+            RefreshCounts();
+        }
+    }
+
+    private void OnUi(Action action)
+    {
+        if (_ui is null || SynchronizationContext.Current == _ui)
+        {
+            action();
+        }
+        else
+        {
+            _ui.Post(_ => action(), null);
+        }
+    }
+
+    private void RefreshCounts()
+    {
+        foreach (var tab in Tabs)
+        {
+            tab.Count = tab.Tab == AppTab.Unlisted ? _unlisted.Count : _apps.Count(r => !r.IsRemoved && BelongsTo(r, tab.Tab));
+        }
+    }
+
+    private void RefreshRows()
+    {
+        var source = SelectedTab.Tab == AppTab.Unlisted ? _unlisted : _apps.Where(r => BelongsTo(r, SelectedTab.Tab));
+        var search = SearchText.Trim();
+        Rows = [.. source.Where(r => r.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+            || r.Location.Contains(search, StringComparison.OrdinalIgnoreCase))];
+        RefreshSelectable();
+        OnPropertyChanged(nameof(IsEmpty));
+    }
+
+    private void RefreshSelectable() => ChangeSelection(() =>
+        _apps.ForEach(r => r.SetSelectable(!r.IsRemoved && IsSuitable(r), IsBusy)));
+
+    private bool IsSuitable(AppRowViewModel row) => SelectedTab.Tab switch
+    {
+        AppTab.Missing => row.App?.Verdict == Verdict.MissingFiles,
+        AppTab.Broken => row.App?.Verdict == Verdict.Broken,
+        AppTab.All => row.App is { Verdict: Verdict.Normal } or { Reason: Reason.UninstallFailed },
+        _ => false,
+    };
+
+    private static bool BelongsTo(AppRowViewModel row, AppTab tab) => tab switch
+    {
+        AppTab.Missing => row.App?.Verdict == Verdict.MissingFiles,
+        AppTab.Broken => row.App?.Verdict == Verdict.Broken,
+        AppTab.All => true,
+        _ => false,
+    };
+
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(AppRowViewModel.IsSelected) && !_changingSelection)
+        {
+            RaiseSelectionChanged();
+        }
+    }
+
+    private void ChangeSelection(Action change)
+    {
+        _changingSelection = true;
+        change();
+        _changingSelection = false;
+        RaiseSelectionChanged();
+    }
+
+    private void RaiseSelectionChanged()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(AllSelected));
+        PrimaryActionCommand.NotifyCanExecuteChanged();
+    }
+}
