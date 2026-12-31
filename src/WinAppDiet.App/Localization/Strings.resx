@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Tab_Missing" xml:space="preserve">
+    <value>Missing files</value>
+  </data>
+  <data name="Tab_Broken" xml:space="preserve">
+    <value>Can't uninstall</value>
+  </data>
+  <data name="Tab_Unlisted" xml:space="preserve">
+    <value>Not listed</value>
+  </data>
+  <data name="Tab_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Action_Rescan" xml:space="preserve">
+    <value>Rescan</value>
+  </data>
+  <data name="Action_RemoveEntry" xml:space="preserve">
+    <value>Remove from list</value>
+  </data>
+  <data name="Action_ForceRemove" xml:space="preserve">
+    <value>Force remove</value>
+  </data>
+  <data name="Action_Uninstall" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="Action_Restore" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="Action_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Action_ShowAll" xml:space="preserve">
+    <value>Skip animation</value>
+  </data>
+  <data name="Action_Copy" xml:space="preserve">
+    <value>Copy log</value>
+  </data>
+  <data name="Action_OpenLogs" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="Action_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="Action_SelectAll" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Action_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Action_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Action_TogglePanel" xml:space="preserve">
+    <value>Show or hide panel</value>
+  </data>
+  <data name="Panel_Log" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Panel_Registry" xml:space="preserve">
+    <value>Registry</value>
+  </data>
+  <data name="Panel_Registry_Empty" xml:space="preserve">
+    <value>Select an app to see its registry entry.</value>
+  </data>
+  <data name="Column_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Column_Location" xml:space="preserve">
+    <value>Install location</value>
+  </data>
+  <data name="Column_Reason" xml:space="preserve">
+    <value>Finding</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Search name or path</value>
+  </data>
+  <data name="Selected_Count" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="Scan_Running" xml:space="preserve">
+    <value>Checking installed apps…</value>
+  </data>
+  <data name="Scan_Failed" xml:space="preserve">
+    <value>The check failed: {0}</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>Nothing to show here.</value>
+  </data>
+  <data name="Status_Running" xml:space="preserve">
+    <value>Working</value>
+  </data>
+  <data name="Status_Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Progress_Summary" xml:space="preserve">
+    <value>{0} succeeded · {1} not completed</value>
+  </data>
+  <data name="Unlisted_Candidate" xml:space="preserve">
+    <value>Candidate: no matching app entry</value>
+  </data>
+  <data name="Language_Label" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Language_Auto" xml:space="preserve">
+    <value>Windows language</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_Korean" xml:space="preserve">
+    <value>한국어</value>
+  </data>
+  <data name="Confirm_RemoveEntry" xml:space="preserve">
+    <value>Remove {0} entries from the app list?</value>
+  </data>
+  <data name="Confirm_ForceRemove" xml:space="preserve">
+    <value>Force remove {0} apps?</value>
+  </data>
+  <data name="Confirm_Uninstall" xml:space="preserve">
+    <value>Run the uninstallers of {0} apps?</value>
+  </data>
+  <data name="Confirm_BackupNote" xml:space="preserve">
+    <value>Registry entries are backed up first. Folders and shortcuts go to the recycle bin.</value>
+  </data>
+  <data name="Confirm_UninstallNote" xml:space="preserve">
+    <value>Each app's own uninstaller opens in turn. This cannot be undone here.</value>
+  </data>
+  <data name="Confirm_Keys" xml:space="preserve">
+    <value>Registry entries to delete</value>
+  </data>
+  <data name="Confirm_Folders" xml:space="preserve">
+    <value>Folders to recycle</value>
+  </data>
+  <data name="Confirm_Commands" xml:space="preserve">
+    <value>Commands to run</value>
+  </data>
+  <data name="Confirm_Shortcuts" xml:space="preserve">
+    <value>Broken shortcuts to recycle (clear to keep)</value>
+  </data>
+  <data name="Confirm_EntryOnly" xml:space="preserve">
+    <value>Remove only the list entry of {0} apps?</value>
+  </data>
+  <data name="Confirm_EntryOnlyNote" xml:space="preserve">
+    <value>These folders cannot be removed safely and will be left as they are.</value>
+  </data>
+  <data name="Restore_Title" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="Restore_Note" xml:space="preserve">
+    <value>Only the registry entry is restored. Restore folders from the recycle bin.</value>
+  </data>
+  <data name="Restore_Empty" xml:space="preserve">
+    <value>There are no backups yet.</value>
+  </data>
+  <data name="Restore_Done" xml:space="preserve">
+    <value>Restored: {0}</value>
+  </data>
+  <data name="Restore_Failed" xml:space="preserve">
+    <value>Could not restore {0}: {1}</value>
+  </data>
+  <data name="Verdict_Unknown" xml:space="preserve">
+    <value>Unclear</value>
+  </data>
+  <data name="Verdict_MissingFiles" xml:space="preserve">
+    <value>Missing files</value>
+  </data>
+  <data name="Verdict_Broken" xml:space="preserve">
+    <value>Can't uninstall</value>
+  </data>
+  <data name="Verdict_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Reason_None" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Reason_DriveUnavailable" xml:space="preserve">
+    <value>Drive is not connected</value>
+  </data>
+  <data name="Reason_AccessDenied" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="Reason_UnparsableCommand" xml:space="preserve">
+    <value>Uninstall command not recognized</value>
+  </data>
+  <data name="Reason_FolderAndUninstallerMissing" xml:space="preserve">
+    <value>Folder and uninstaller are missing</value>
+  </data>
+  <data name="Reason_UninstallerMissing" xml:space="preserve">
+    <value>Uninstaller is missing</value>
+  </data>
+  <data name="Reason_NoUninstallCommand" xml:space="preserve">
+    <value>No uninstall command</value>
+  </data>
+  <data name="Reason_MsiNotRegistered" xml:space="preserve">
+    <value>Not registered with Windows Installer</value>
+  </data>
+  <data name="Reason_UninstallFailed" xml:space="preserve">
+    <value>Still listed after uninstalling</value>
+  </data>
+  <data name="Reason_MissingOnExternalDrive" xml:space="preserve">
+    <value>Not found on an external drive</value>
+  </data>
+  <data name="Outcome_Removed" xml:space="preserve">
+    <value>Removed</value>
+  </data>
+  <data name="Outcome_Skipped" xml:space="preserve">
+    <value>Skipped: it changed after the check</value>
+  </data>
+  <data name="Outcome_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Outcome_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Outcome_StillInstalled" xml:space="preserve">
+    <value>Still listed: rescan to check again</value>
+  </data>
+  <data name="Outcome_RestartRequired" xml:space="preserve">
+    <value>Restart required</value>
+  </data>
+  <data name="Outcome_InUse" xml:space="preserve">
+    <value>In use</value>
+  </data>
+  <data name="Outcome_NeedsEntryOnlyConfirmation" xml:space="preserve">
+    <value>Folder left in place</value>
+  </data>
+  <data name="GuardResult_Allowed" xml:space="preserve">
+    <value>Safe to remove</value>
+  </data>
+  <data name="GuardResult_NotSpecified" xml:space="preserve">
+    <value>No install folder recorded</value>
+  </data>
+  <data name="GuardResult_InvalidPath" xml:space="preserve">
+    <value>Unusual folder path</value>
+  </data>
+  <data name="GuardResult_ProtectedFolder" xml:space="preserve">
+    <value>System folder</value>
+  </data>
+  <data name="GuardResult_UsedByOtherApp" xml:space="preserve">
+    <value>Shared with another app</value>
+  </data>
+  <data name="GuardResult_ReparsePoint" xml:space="preserve">
+    <value>Linked folder</value>
+  </data>
+</root>

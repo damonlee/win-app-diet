@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Tab_Missing" xml:space="preserve">
+    <value>파일 없음</value>
+  </data>
+  <data name="Tab_Broken" xml:space="preserve">
+    <value>삭제 불가</value>
+  </data>
+  <data name="Tab_Unlisted" xml:space="preserve">
+    <value>목록에 없음</value>
+  </data>
+  <data name="Tab_All" xml:space="preserve">
+    <value>전체</value>
+  </data>
+  <data name="Action_Rescan" xml:space="preserve">
+    <value>다시 검사</value>
+  </data>
+  <data name="Action_RemoveEntry" xml:space="preserve">
+    <value>목록에서 제거</value>
+  </data>
+  <data name="Action_ForceRemove" xml:space="preserve">
+    <value>강제 삭제</value>
+  </data>
+  <data name="Action_Uninstall" xml:space="preserve">
+    <value>제거 실행</value>
+  </data>
+  <data name="Action_Restore" xml:space="preserve">
+    <value>백업 복원</value>
+  </data>
+  <data name="Action_Stop" xml:space="preserve">
+    <value>중지</value>
+  </data>
+  <data name="Action_ShowAll" xml:space="preserve">
+    <value>빠르게 보기</value>
+  </data>
+  <data name="Action_Copy" xml:space="preserve">
+    <value>로그 복사</value>
+  </data>
+  <data name="Action_OpenLogs" xml:space="preserve">
+    <value>로그 폴더 열기</value>
+  </data>
+  <data name="Action_OpenFolder" xml:space="preserve">
+    <value>폴더 열기</value>
+  </data>
+  <data name="Action_SelectAll" xml:space="preserve">
+    <value>모두 선택</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>취소</value>
+  </data>
+  <data name="Action_Continue" xml:space="preserve">
+    <value>계속</value>
+  </data>
+  <data name="Action_Close" xml:space="preserve">
+    <value>닫기</value>
+  </data>
+  <data name="Action_TogglePanel" xml:space="preserve">
+    <value>패널 열기/닫기</value>
+  </data>
+  <data name="Panel_Log" xml:space="preserve">
+    <value>로그</value>
+  </data>
+  <data name="Panel_Registry" xml:space="preserve">
+    <value>레지스트리</value>
+  </data>
+  <data name="Panel_Registry_Empty" xml:space="preserve">
+    <value>앱을 선택하면 레지스트리 내용이 표시됩니다.</value>
+  </data>
+  <data name="Column_Name" xml:space="preserve">
+    <value>이름</value>
+  </data>
+  <data name="Column_Location" xml:space="preserve">
+    <value>설치 경로</value>
+  </data>
+  <data name="Column_Reason" xml:space="preserve">
+    <value>판정 근거</value>
+  </data>
+  <data name="Column_Status" xml:space="preserve">
+    <value>상태</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>이름 또는 경로 검색</value>
+  </data>
+  <data name="Selected_Count" xml:space="preserve">
+    <value>{0}개 선택</value>
+  </data>
+  <data name="Scan_Running" xml:space="preserve">
+    <value>설치된 앱을 검사하는 중…</value>
+  </data>
+  <data name="Scan_Failed" xml:space="preserve">
+    <value>검사하지 못했습니다: {0}</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>표시할 항목이 없습니다.</value>
+  </data>
+  <data name="Status_Running" xml:space="preserve">
+    <value>처리 중</value>
+  </data>
+  <data name="Status_Waiting" xml:space="preserve">
+    <value>대기</value>
+  </data>
+  <data name="Progress_Summary" xml:space="preserve">
+    <value>성공 {0} · 미완료 {1}</value>
+  </data>
+  <data name="Unlisted_Candidate" xml:space="preserve">
+    <value>후보: 연결된 앱 항목 없음</value>
+  </data>
+  <data name="Language_Label" xml:space="preserve">
+    <value>언어</value>
+  </data>
+  <data name="Language_Auto" xml:space="preserve">
+    <value>Windows 언어</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_Korean" xml:space="preserve">
+    <value>한국어</value>
+  </data>
+  <data name="Confirm_RemoveEntry" xml:space="preserve">
+    <value>앱 목록에서 {0}개 항목을 제거할까요?</value>
+  </data>
+  <data name="Confirm_ForceRemove" xml:space="preserve">
+    <value>앱 {0}개를 강제로 삭제할까요?</value>
+  </data>
+  <data name="Confirm_Uninstall" xml:space="preserve">
+    <value>앱 {0}개의 제거 프로그램을 실행할까요?</value>
+  </data>
+  <data name="Confirm_BackupNote" xml:space="preserve">
+    <value>레지스트리 항목은 먼저 백업하고, 폴더와 바로가기는 휴지통으로 보냅니다.</value>
+  </data>
+  <data name="Confirm_UninstallNote" xml:space="preserve">
+    <value>앱마다 자체 제거 프로그램이 차례로 열립니다. 여기서는 되돌릴 수 없습니다.</value>
+  </data>
+  <data name="Confirm_Keys" xml:space="preserve">
+    <value>삭제할 레지스트리 항목</value>
+  </data>
+  <data name="Confirm_Folders" xml:space="preserve">
+    <value>휴지통으로 보낼 폴더</value>
+  </data>
+  <data name="Confirm_Commands" xml:space="preserve">
+    <value>실행할 명령</value>
+  </data>
+  <data name="Confirm_Shortcuts" xml:space="preserve">
+    <value>휴지통으로 보낼 깨진 바로가기 (체크를 풀면 유지)</value>
+  </data>
+  <data name="Confirm_EntryOnly" xml:space="preserve">
+    <value>앱 {0}개를 목록에서만 제거할까요?</value>
+  </data>
+  <data name="Confirm_EntryOnlyNote" xml:space="preserve">
+    <value>아래 앱의 폴더는 안전하게 지울 수 없어 그대로 둡니다.</value>
+  </data>
+  <data name="Restore_Title" xml:space="preserve">
+    <value>백업 복원</value>
+  </data>
+  <data name="Restore_Note" xml:space="preserve">
+    <value>레지스트리 항목만 되돌립니다. 폴더는 휴지통에서 복원하세요.</value>
+  </data>
+  <data name="Restore_Empty" xml:space="preserve">
+    <value>아직 백업이 없습니다.</value>
+  </data>
+  <data name="Restore_Done" xml:space="preserve">
+    <value>복원했습니다: {0}</value>
+  </data>
+  <data name="Restore_Failed" xml:space="preserve">
+    <value>{0} 항목을 복원하지 못했습니다: {1}</value>
+  </data>
+  <data name="Verdict_Unknown" xml:space="preserve">
+    <value>확인 불가</value>
+  </data>
+  <data name="Verdict_MissingFiles" xml:space="preserve">
+    <value>파일 없음</value>
+  </data>
+  <data name="Verdict_Broken" xml:space="preserve">
+    <value>삭제 불가</value>
+  </data>
+  <data name="Verdict_Normal" xml:space="preserve">
+    <value>정상</value>
+  </data>
+  <data name="Reason_None" xml:space="preserve">
+    <value>정상</value>
+  </data>
+  <data name="Reason_DriveUnavailable" xml:space="preserve">
+    <value>드라이브가 연결되지 않음</value>
+  </data>
+  <data name="Reason_AccessDenied" xml:space="preserve">
+    <value>접근 권한 없음</value>
+  </data>
+  <data name="Reason_UnparsableCommand" xml:space="preserve">
+    <value>제거 명령을 해석할 수 없음</value>
+  </data>
+  <data name="Reason_FolderAndUninstallerMissing" xml:space="preserve">
+    <value>폴더와 제거 프로그램 없음</value>
+  </data>
+  <data name="Reason_UninstallerMissing" xml:space="preserve">
+    <value>제거 프로그램 없음</value>
+  </data>
+  <data name="Reason_NoUninstallCommand" xml:space="preserve">
+    <value>제거 명령 없음</value>
+  </data>
+  <data name="Reason_MsiNotRegistered" xml:space="preserve">
+    <value>Windows Installer에 등록되지 않음</value>
+  </data>
+  <data name="Reason_UninstallFailed" xml:space="preserve">
+    <value>제거를 실행했지만 남아 있음</value>
+  </data>
+  <data name="Reason_MissingOnExternalDrive" xml:space="preserve">
+    <value>외장 드라이브에서 찾을 수 없음</value>
+  </data>
+  <data name="Outcome_Removed" xml:space="preserve">
+    <value>제거됨</value>
+  </data>
+  <data name="Outcome_Skipped" xml:space="preserve">
+    <value>건너뜀: 검사 후 바뀜</value>
+  </data>
+  <data name="Outcome_Failed" xml:space="preserve">
+    <value>실패</value>
+  </data>
+  <data name="Outcome_Cancelled" xml:space="preserve">
+    <value>취소됨</value>
+  </data>
+  <data name="Outcome_StillInstalled" xml:space="preserve">
+    <value>남아 있음: 다시 검사해 확인</value>
+  </data>
+  <data name="Outcome_RestartRequired" xml:space="preserve">
+    <value>다시 시작 필요</value>
+  </data>
+  <data name="Outcome_InUse" xml:space="preserve">
+    <value>실행 중</value>
+  </data>
+  <data name="Outcome_NeedsEntryOnlyConfirmation" xml:space="preserve">
+    <value>폴더를 지울 수 없음</value>
+  </data>
+  <data name="GuardResult_Allowed" xml:space="preserve">
+    <value>삭제 가능</value>
+  </data>
+  <data name="GuardResult_NotSpecified" xml:space="preserve">
+    <value>설치 폴더 정보 없음</value>
+  </data>
+  <data name="GuardResult_InvalidPath" xml:space="preserve">
+    <value>확인할 수 없는 폴더 경로</value>
+  </data>
+  <data name="GuardResult_ProtectedFolder" xml:space="preserve">
+    <value>시스템 폴더</value>
+  </data>
+  <data name="GuardResult_UsedByOtherApp" xml:space="preserve">
+    <value>다른 앱과 함께 쓰는 폴더</value>
+  </data>
+  <data name="GuardResult_ReparsePoint" xml:space="preserve">
+    <value>링크된 폴더</value>
+  </data>
+</root>
