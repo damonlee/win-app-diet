@@ -59,3 +59,52 @@ public sealed class FakeFileSystem : IFileSystem
 
     public bool IsReparsePoint(string path) => ReparsePoints.Contains(path);
 }
+
+public sealed class FakeRegistry : Registry.IUninstallRegistry
+{
+    public Dictionary<AppKey, Registry.RegNode> Nodes { get; } = [];
+
+    public IReadOnlyList<AppKey> List() => [.. Nodes.Keys];
+    public Registry.RegNode? Read(AppKey key) => Nodes.GetValueOrDefault(key);
+    public void Delete(AppKey key) => Nodes.Remove(key);
+
+    public void Create(AppKey key, Registry.RegNode node)
+    {
+        if (!Nodes.TryAdd(key, node))
+        {
+            throw new IOException("exists");
+        }
+    }
+}
+
+public sealed class FakeMsiCatalog : Msi.IMsiCatalog
+{
+    public HashSet<string> Registered { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public bool IsRegistered(string productCode) => Registered.Contains(productCode);
+}
+
+public static class Make
+{
+    public static AppKey Key(string name = "A", Hive hive = Hive.LocalMachine32) => new(hive, name);
+
+    public static Registry.RegNode Node(params (string Name, object Data)[] values) =>
+        new("A", [.. values.Select(v => new Registry.RegValue(v.Name, v.Data switch
+        {
+            int => Microsoft.Win32.RegistryValueKind.DWord,
+            long => Microsoft.Win32.RegistryValueKind.QWord,
+            string[] => Microsoft.Win32.RegistryValueKind.MultiString,
+            byte[] => Microsoft.Win32.RegistryValueKind.Binary,
+            _ => Microsoft.Win32.RegistryValueKind.String,
+        }, v.Data))], []);
+
+    public static InstalledApp App(string? location = null, string? uninstall = null, string? icon = null,
+        string name = "A", Hive hive = Hive.LocalMachine32, string fingerprint = "F") =>
+        new(Key(name, hive), name, location, uninstall, icon, fingerprint);
+}
+
+public sealed class TempFolder : IDisposable
+{
+    public string Path { get; } = Directory.CreateTempSubdirectory("win-app-diet-tests-").FullName;
+    public string File(string name) => System.IO.Path.Combine(Path, name);
+    public void Dispose() => Directory.Delete(Path, recursive: true);
+}
