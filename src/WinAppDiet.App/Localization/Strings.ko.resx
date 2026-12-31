@@ -117,6 +117,12 @@
   <data name="Unlisted_Candidate" xml:space="preserve">
     <value>후보: 연결된 앱 항목 없음</value>
   </data>
+  <data name="Crash_Message" xml:space="preserve">
+    <value>오류가 발생해 win-app-diet를 종료합니다. {0}</value>
+  </data>
+  <data name="Crash_Log" xml:space="preserve">
+    <value>자세한 내용: {0}</value>
+  </data>
   <data name="Theme_Label" xml:space="preserve">
     <value>테마</value>
   </data>

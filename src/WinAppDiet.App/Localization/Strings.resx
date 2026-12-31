@@ -117,6 +117,12 @@
   <data name="Unlisted_Candidate" xml:space="preserve">
     <value>Candidate: no matching app entry</value>
   </data>
+  <data name="Crash_Message" xml:space="preserve">
+    <value>win-app-diet has to close because of an error. {0}</value>
+  </data>
+  <data name="Crash_Log" xml:space="preserve">
+    <value>Details: {0}</value>
+  </data>
   <data name="Theme_Label" xml:space="preserve">
     <value>Theme</value>
   </data>

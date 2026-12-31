@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using WinAppDiet.App.Localization;
 using WinAppDiet.App.Services;
@@ -11,7 +12,12 @@ namespace WinAppDiet.App;
 
 public static class Program
 {
-    private const int HelperFailed = 2;
+    private const int Crashed = 1, HelperFailed = 2;
+
+    private static readonly string Data =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "win-app-diet");
+
+    private static readonly string Logs = Path.Combine(Data, "logs");
 
     [STAThread]
     public static int Main(string[] args)
@@ -21,6 +27,24 @@ public static class Program
             return args is [_, var pipe, var user] ? RunHelper(pipe, user) : HelperFailed;
         }
 
+        Localizer.Instance.SetLanguage(AppLanguage.Auto, CultureInfo.CurrentUICulture);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashReport.Show(Logs, (Exception)e.ExceptionObject);
+        TaskScheduler.UnobservedTaskException += (_, e) => CrashReport.Write(Logs, e.Exception);
+        try
+        {
+            return RunApp();
+        }
+        catch (Exception e)
+        {
+            CrashReport.Show(Logs, e);
+            return Crashed;
+        }
+    }
+
+    // WPF를 쓰는 코드를 분리한다. 그래야 WPF를 읽지 못한 오류도 Main에서 잡히고, 관리자 도우미는 WPF를 읽지 않는다.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int RunApp()
+    {
         var app = new App();
         app.InitializeComponent();
         using var services = ConfigureServices();
@@ -31,8 +55,7 @@ public static class Program
 
     private static ServiceProvider ConfigureServices()
     {
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "win-app-diet");
-        var settingsPath = Path.Combine(data, "settings.json");
+        var settingsPath = Path.Combine(Data, "settings.json");
         var settings = AppSettings.Load(settingsPath);
         Localizer.Instance.SetLanguage(settings.Language, CultureInfo.CurrentUICulture);
         return new ServiceCollection()
@@ -42,7 +65,7 @@ public static class Program
             .AddSingleton<ThemeService>()
             .AddSingleton<Action<AppTheme>>(p => p.GetRequiredService<ThemeService>().Apply)
             .AddSingleton<IDialogs, WindowDialogs>()
-            .AddSingleton<IAppService>(_ => new WindowsAppService(data))
+            .AddSingleton<IAppService>(_ => new WindowsAppService(Data))
             .AddSingleton<MainViewModel>()
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
