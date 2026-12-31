@@ -68,6 +68,11 @@ public sealed class AppClassifier(IFileSystem fs, IMsiCatalog msi, AttemptStore 
         }
 
         folder ??= fs.GetState(Path.GetDirectoryName(command.Executable) ?? command.Executable);
+        if (Inaccessible(folder) is { } parentReason)
+        {
+            return (Verdict.Unknown, parentReason);
+        }
+
         var iconExists = app.DisplayIcon is { } icon && fs.GetState(icon) == PathState.Exists;
         return folder == PathState.Missing && !iconExists
             ? (Verdict.MissingFiles, Reason.FolderAndUninstallerMissing)
@@ -81,6 +86,7 @@ public sealed class AppClassifier(IFileSystem fs, IMsiCatalog msi, AttemptStore 
     {
         PathState.DriveUnavailable => Reason.DriveUnavailable,
         PathState.AccessDenied => Reason.AccessDenied,
+        PathState.DiskError => Reason.DiskError,
         _ => null,
     };
 }

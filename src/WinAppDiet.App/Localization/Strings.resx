@@ -234,6 +234,9 @@
   <data name="Reason_UninstallFailed" xml:space="preserve">
     <value>Still listed after uninstalling</value>
   </data>
+  <data name="Reason_DiskError" xml:space="preserve">
+    <value>The disk could not be read</value>
+  </data>
   <data name="Reason_MissingOnExternalDrive" xml:space="preserve">
     <value>Not found on an external drive</value>
   </data>

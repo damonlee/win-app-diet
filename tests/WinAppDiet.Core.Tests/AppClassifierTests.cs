@@ -134,4 +134,17 @@ public sealed class AppClassifierTests : IDisposable
         Assert.Equal((Make.Key("A"), Verdict.MissingFiles), (Assert.Single(result).App.Key, result[0].Verdict));
         Assert.False(_attempts.WasTried(gone));
     }
+
+    [Theory]
+    [InlineData(@"D:\Bad\A", @"D:\Bad\A\un.exe", @"D:\Bad\A")]
+    [InlineData(@"D:\Bad\A", @"D:\Bad\A\un.exe", @"D:\Bad\A\un.exe")]
+    [InlineData(null, @"D:\Bad\A\un.exe", @"D:\Bad\A")]
+    public void A_disk_error_is_never_taken_for_missing_files(string? location, string uninstall, string failing)
+    {
+        using var temp = new TempFolder();
+        var fs = new FakeFileSystem();
+        fs.States[failing] = PathState.DiskError;
+        var result = new AppClassifier(fs, new FakeMsiCatalog(), new AttemptStore(temp.File("a.json"))).Classify(Make.App(location, uninstall));
+        Assert.Equal((Verdict.Unknown, Reason.DiskError), (result.Verdict, result.Reason));
+    }
 }

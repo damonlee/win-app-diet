@@ -1,4 +1,5 @@
 using System.Security;
+using WinAppDiet.Core.Files;
 using WinAppDiet.Core.Registry;
 
 namespace WinAppDiet.Core.Privileged;
@@ -53,7 +54,7 @@ public static class HelperServer
         }
         catch (Exception e)
         {
-            return new HelperResponse(request.Id, false, e.Message);
+            return new HelperResponse(request.Id, false, e.Message, PermanentlyDeleted: e is PermanentlyDeletedException);
         }
     }
 

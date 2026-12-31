@@ -49,4 +49,44 @@ public sealed class WindowsFileSystemTests : IDisposable
         Assert.Null(_fs.FindExe(_root, 2));
         Assert.Equal(Path.Combine(deep, "deep.exe"), _fs.FindExe(_root, 3));
     }
+
+    [Fact]
+    public void Follows_links_to_the_real_folder()
+    {
+        var real = Directory.CreateDirectory(Path.Combine(_root, "real", "B")).FullName;
+        var link = Path.Combine(_root, "link");
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            "cmd.exe", $"/c mklink /J \"{link}\" \"{Path.Combine(_root, "real")}\"") { CreateNoWindow = true })!)
+        {
+            mklink.WaitForExit();
+        }
+
+        try
+        {
+            var expected = _fs.ResolveLinks(real);
+            Assert.EndsWith(@"\real\B", expected);
+            Assert.Equal(expected, _fs.ResolveLinks(Path.Combine(link, "B")));
+            // 없는 하위 폴더도 있는 상위 폴더까지는 따라간다.
+            Assert.Equal(expected + @"\none\x", _fs.ResolveLinks(Path.Combine(link, "B", "none", "x")));
+        }
+        finally
+        {
+            Directory.Delete(link);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, PathState.Missing)] // 파일 없음
+    [InlineData(3, PathState.Missing)] // 경로 없음
+    [InlineData(123, PathState.Missing)] // 잘못된 이름
+    [InlineData(23, PathState.DiskError)] // 데이터 오류(CRC)
+    [InlineData(1117, PathState.DiskError)] // 입출력 장치 오류
+    [InlineData(1392, PathState.DiskError)] // 손상된 파일이나 폴더
+    [InlineData(21, PathState.DiskError)] // 장치가 준비되지 않음
+    public void Only_a_real_not_found_counts_as_missing(int error, PathState expected) =>
+        Assert.Equal(expected, WindowsFileSystem.StateOf(error, isExternal: false));
+
+    [Fact]
+    public void Not_found_on_an_external_drive_is_kept_apart() =>
+        Assert.Equal(PathState.MissingOnExternalDrive, WindowsFileSystem.StateOf(2, isExternal: true));
 }

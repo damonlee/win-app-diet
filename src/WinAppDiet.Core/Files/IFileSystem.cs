@@ -1,6 +1,6 @@
 namespace WinAppDiet.Core.Files;
 
-public enum PathState { Exists, Missing, MissingOnExternalDrive, DriveUnavailable, AccessDenied }
+public enum PathState { Exists, Missing, MissingOnExternalDrive, DriveUnavailable, AccessDenied, DiskError }
 
 public interface IFileSystem
 {
@@ -14,4 +14,7 @@ public interface IFileSystem
     string? FindExe(string directory, int maxDepth);
 
     bool IsReparsePoint(string path);
+
+    /// <summary>연결(junction, 심볼릭 링크)을 따라간 실제 경로. 있는 상위 폴더까지만 따라간다.</summary>
+    string ResolveLinks(string path);
 }

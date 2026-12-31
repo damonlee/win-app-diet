@@ -11,6 +11,8 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
     private readonly string? _windows = PathRules.Normalize(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
     private readonly string[] _protected = [.. protectedFolders.Select(PathRules.Normalize).OfType<string>()];
 
+    private Snapshot? _last;
+
     public static IReadOnlyList<string> SystemFolders()
     {
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -24,7 +26,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
         ];
     }
 
-    public GuardResult Check(InstalledApp target, IEnumerable<InstalledApp> allApps)
+    public GuardResult Check(InstalledApp target, IReadOnlyList<InstalledApp> allApps)
     {
         if (target.InstallLocation is null)
         {
@@ -44,13 +46,12 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             return GuardResult.ProtectedFolder;
         }
 
-        var others = allApps.Where(a => a.Key != target.Key).ToList();
-        if (others.Any(a => a.IsUnreadable))
+        if (allApps.Any(a => a.Key != target.Key && a.IsUnreadable))
         {
             return GuardResult.UnreadableApp;
         }
 
-        if (others.SelectMany(FoldersOf).Any(other => PathRules.Overlaps(folder, other)))
+        if (PathsOf(allApps).Any(p => p.Key != target.Key && PathRules.Overlaps(folder, p.Path)))
         {
             return GuardResult.UsedByOtherApp;
         }
@@ -64,6 +65,34 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
         }
 
         return GuardResult.Allowed;
+    }
+
+    /// <summary>연결 폴더로 등록된 앱도 있으므로 적힌 경로와 실제 경로를 모두 본다. 같은 목록으로 여러 앱을 확인할 때는 한 번만 구한다.</summary>
+    private (AppKey Key, string Path)[] PathsOf(IReadOnlyList<InstalledApp> apps)
+    {
+        if (_last is { } last && ReferenceEquals(last.Apps, apps))
+        {
+            return last.Paths;
+        }
+
+        var resolved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var paths = new List<(AppKey, string)>();
+        foreach (var app in apps)
+        {
+            foreach (var folder in FoldersOf(app).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!resolved.TryGetValue(folder, out var real))
+                {
+                    resolved[folder] = real = fs.ResolveLinks(folder);
+                }
+
+                paths.Add((app.Key, folder));
+                paths.Add((app.Key, real));
+            }
+        }
+
+        _last = new Snapshot(apps, [.. paths]);
+        return _last.Paths;
     }
 
     private IEnumerable<string> FoldersOf(InstalledApp app)
@@ -86,4 +115,6 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
     // LONGNA~1 같은 짧은 이름은 다른 폴더의 별명일 수 있다.
     [GeneratedRegex(@"~\d")]
     private static partial Regex ShortName();
+
+    private sealed record Snapshot(IReadOnlyList<InstalledApp> Apps, (AppKey Key, string Path)[] Paths);
 }

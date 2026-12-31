@@ -1,3 +1,5 @@
+using WinAppDiet.Core.Files;
+
 namespace WinAppDiet.Core.Privileged;
 
 /// <summary>관리자 도우미에게 동작을 맡긴다. 일괄 작업 한 번에 하나를 만들어 UAC를 한 번만 띄운다.</summary>
@@ -97,8 +99,8 @@ public sealed class ElevatedPrivilegedActions(Func<CancellationToken, Task<Strea
 
             if (!response.Ok)
             {
-                throw response.AccessDenied
-                    ? new UnauthorizedAccessException(response.Error)
+                throw response.AccessDenied ? new UnauthorizedAccessException(response.Error)
+                    : response.PermanentlyDeleted ? new PermanentlyDeletedException(response.Error ?? "")
                     : new IOException(response.Error);
             }
         }

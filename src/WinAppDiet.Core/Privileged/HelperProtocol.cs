@@ -8,7 +8,8 @@ public sealed record HelperRequest(
     int Id, string Op, Hive? Hive = null, string? Name = null, string? Fingerprint = null, string? Path = null, string? RegText = null);
 
 /// <param name="AccessDenied">권한 부족과 그 밖의 실패를 메인 앱이 구분할 수 있게 한다.</param>
-public sealed record HelperResponse(int Id, bool Ok, string? Error = null, bool AccessDenied = false);
+/// <param name="PermanentlyDeleted">휴지통을 거치지 않고 지워졌다. 메인 앱은 작업 전체를 멈춘다.</param>
+public sealed record HelperResponse(int Id, bool Ok, string? Error = null, bool AccessDenied = false, bool PermanentlyDeleted = false);
 
 /// <summary>한 줄에 JSON 하나를 주고받는다.</summary>
 public sealed class HelperChannel(Stream stream)

@@ -1,9 +1,12 @@
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace WinAppDiet.Core.Files;
 
-public sealed class WindowsFileSystem : IFileSystem
+public sealed unsafe partial class WindowsFileSystem : IFileSystem
 {
+    private const int FileNotFound = 2, PathNotFound = 3, InvalidName = 123;
     private const int ErrorCantAccessFile = 1920; // winget 같은 앱 실행 별칭
     private static readonly string[] CommandExtensions = [".exe", ".cmd", ".bat", ".com"];
 
@@ -35,9 +38,16 @@ public sealed class WindowsFileSystem : IFileSystem
         }
         catch (Exception e) when (e is IOException or ArgumentException or NotSupportedException)
         {
-            return isUnc || DriveBus.IsExternal(path[0]) ? PathState.MissingOnExternalDrive : PathState.Missing;
+            var error = e is IOException ? e.HResult & 0xFFFF : InvalidName;
+            return StateOf(error, isUnc || DriveBus.IsExternal(path[0]));
         }
     }
+
+    /// <summary>Windows가 "없다"고 답한 경우만 없음으로 본다. 디스크가 고장 난 것을 앱이 사라진 것으로 착각하지 않기 위해서다.</summary>
+    internal static PathState StateOf(int error, bool isExternal) =>
+        isExternal ? PathState.MissingOnExternalDrive
+        : error is FileNotFound or PathNotFound or InvalidName ? PathState.Missing
+        : PathState.DiskError;
 
     public string? FindCommand(string fileName)
     {
@@ -73,6 +83,46 @@ public sealed class WindowsFileSystem : IFileSystem
 
     public bool IsReparsePoint(string path) =>
         new DirectoryInfo(path) is { Exists: true } d && d.Attributes.HasFlag(FileAttributes.ReparsePoint);
+
+    public string ResolveLinks(string path)
+    {
+        for (var existing = path; !string.IsNullOrEmpty(existing); existing = Path.GetDirectoryName(existing))
+        {
+            if (GetFinalPath(existing) is { } real)
+            {
+                return (real.TrimEnd('\\') + '\\' + path[existing.Length..].TrimStart('\\')).TrimEnd('\\');
+            }
+        }
+
+        return path;
+    }
+
+    private static string? GetFinalPath(string path)
+    {
+        const uint ShareAll = 7, OpenExisting = 3, BackupSemantics = 0x02000000;
+        const string Prefix = @"\\?\";
+        using var handle = CreateFile(path, 0, ShareAll, 0, OpenExisting, BackupSemantics, 0);
+        if (handle.IsInvalid)
+        {
+            return null;
+        }
+
+        const int Capacity = 32768;
+        var buffer = new char[Capacity];
+        fixed (char* chars = buffer)
+        {
+            var length = GetFinalPathNameByHandle(handle, chars, Capacity, 0);
+            var text = length is 0 or >= Capacity ? "" : new string(chars, 0, (int)length);
+            return text.StartsWith(Prefix, StringComparison.Ordinal) ? text[Prefix.Length..] : null;
+        }
+    }
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFile(
+        string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW")]
+    private static partial uint GetFinalPathNameByHandle(SafeFileHandle file, char* path, uint length, uint flags);
 
     private static string? FindAppPath(string name)
     {

@@ -19,6 +19,7 @@ public enum Reason
     MsiNotRegistered,
     UninstallFailed,
     MissingOnExternalDrive,
+    DiskError,
 }
 
 public sealed record InstalledApp(

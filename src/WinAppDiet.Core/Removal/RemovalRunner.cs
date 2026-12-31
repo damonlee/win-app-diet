@@ -1,3 +1,5 @@
+using WinAppDiet.Core.Files;
+
 namespace WinAppDiet.Core.Removal;
 
 public sealed class RemovalRunner
@@ -8,11 +10,11 @@ public sealed class RemovalRunner
     /// <param name="stop">처리 중인 앱은 끝까지 마치고 다음 앱부터 멈춘다.</param>
     public async Task RunAsync(IReadOnlyList<ScannedApp> apps, IRemovalOperation operation, IOperationLog log, CancellationToken stop)
     {
-        var declined = false;
+        var stopped = false;
         foreach (var app in apps)
         {
             var key = app.App.Key;
-            if (declined || stop.IsCancellationRequested)
+            if (stopped || stop.IsCancellationRequested)
             {
                 Progress?.Invoke(key, new OperationResult(Outcome.Cancelled));
                 continue;
@@ -28,11 +30,13 @@ public sealed class RemovalRunner
             catch (OperationCanceledException)
             {
                 // 관리자 권한을 거절했다. 남은 앱마다 다시 묻지 않는다.
-                declined = true;
+                stopped = true;
                 result = new OperationResult(Outcome.Cancelled);
             }
             catch (Exception e)
             {
+                // 휴지통이 듣지 않으면 다음 앱도 되돌릴 수 없게 지워질 수 있다.
+                stopped = e is PermanentlyDeletedException;
                 log.Write(LogKind.Error, e.Message, failed: true);
                 result = new OperationResult(Outcome.Failed, e.Message);
             }

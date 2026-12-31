@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using System.Text;
+using WinAppDiet.Core.Files;
 using WinAppDiet.Core.Privileged;
 using WinAppDiet.Core.Registry;
 using WinAppDiet.Core.Removal;
@@ -46,6 +47,14 @@ public sealed class HelperTests : IAsyncLifetime
         await _main.DisposeAsync();
         await _server.WaitAsync(TimeSpan.FromSeconds(5));
         await _helper.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_permanent_deletion_is_told_apart_from_other_failures()
+    {
+        _target.Fail = _ => new PermanentlyDeletedException("x");
+        await using var client = Client();
+        await Assert.ThrowsAsync<PermanentlyDeletedException>(() => client.RecycleFolderAsync(Machine, "F", default));
     }
 
     private ElevatedPrivilegedActions Client(bool sameUser = true)

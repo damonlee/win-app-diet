@@ -108,4 +108,27 @@ public class FolderGuardTests
         Assert.Equal(expected.TrimEnd('\\'), KnownFolders.Downloads()?.TrimEnd('\\'), ignoreCase: true);
         Assert.Contains(KnownFolders.Downloads(), FolderGuard.SystemFolders());
     }
+
+    [Fact]
+    public void Another_app_reached_through_a_link_is_protected()
+    {
+        _fs.Links[@"C:\link"] = @"D:\Games";
+        var guard = new FolderGuard(_fs, []);
+        Assert.Equal(GuardResult.UsedByOtherApp, guard.Check(Make.App(@"D:\Games\B"), [Make.App(@"C:\link\B", name: "B")]));
+        Assert.Equal(GuardResult.UsedByOtherApp, guard.Check(Make.App(@"D:\Games\B"), [Make.App(null, @"C:\link\B\un.exe", name: "B")]));
+        Assert.Equal(GuardResult.Allowed, guard.Check(Make.App(@"D:\Games\C"), [Make.App(@"C:\link\B", name: "B")]));
+    }
+
+    [Fact]
+    public void Checking_many_apps_against_one_list_resolves_each_path_once()
+    {
+        var apps = Enumerable.Range(0, 30).Select(i => Make.App($@"D:\Games\{i}", name: $"{i}")).ToList();
+        var guard = new FolderGuard(_fs, []);
+        Assert.All(apps, a => Assert.Equal(GuardResult.Allowed, guard.Check(a, apps)));
+        Assert.Equal(30, _fs.Resolved);
+
+        // 목록을 다시 읽었으면 이전 결과를 쓰지 않는다.
+        guard.Check(apps[0], [.. apps]);
+        Assert.Equal(60, _fs.Resolved);
+    }
 }

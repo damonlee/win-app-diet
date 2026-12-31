@@ -1,3 +1,4 @@
+using WinAppDiet.Core.Files;
 using WinAppDiet.Core.Removal;
 
 namespace WinAppDiet.Core.Tests;
@@ -63,5 +64,35 @@ public class RemovalRunnerTests
         Assert.Matches(@"^\[\d\d:\d\d:\d\d\] READ    Name = a  \[", lines[0]);
         Assert.EndsWith("] DELETE  key ... FAILED", lines[1]);
         Assert.Equal(lines, seen.Select(e => e.ToString()));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_permanent_deletion_stops_the_batch(bool folders)
+    {
+        using var f = new RemovalFixture();
+        f.Bin.Fail = _ => new PermanentlyDeletedException("x");
+        if (folders)
+        {
+            f.Files.Add(@"D:\Games\A\a.txt", @"D:\Games\B\b.txt");
+        }
+
+        f.Links.Add(new Shortcut(@"C:\Menu\A.lnk", @"D:\Games\A\a.exe", false));
+        var a = f.Register("A");
+        var b = f.Register("B", @"D:\Games\B", @"D:\Games\B\un.exe");
+        var results = new Dictionary<string, OperationResult?>();
+        var runner = new RemovalRunner();
+        runner.Progress += (key, result) => results[key.Name] = result;
+        IRemovalOperation operation = folders
+            ? new ForceRemoveOperation(f.Services, RemovalFixture.Set([@"D:\Games\A", @"D:\Games\B"]))
+            : new RemoveEntryOperation(f.Services, RemovalFixture.Set([@"C:\Menu\A.lnk"]));
+
+        await runner.RunAsync([a, b], operation, f.Log, default);
+
+        Assert.Equal(Outcome.Failed, results["A"]!.Outcome);
+        Assert.Equal(Outcome.Cancelled, results["B"]!.Outcome);
+        Assert.True(f.Has(a));
+        Assert.True(f.Has(b));
     }
 }

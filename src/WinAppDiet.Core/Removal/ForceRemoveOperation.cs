@@ -68,7 +68,7 @@ public sealed class ForceRemoveOperation(RemovalServices services, IReadOnlySet<
             log.Write(LogKind.Error, e.Message, failed: true);
             return new OperationResult(Outcome.NeedsEntryOnlyConfirmation, nameof(Reason.AccessDenied));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException and not PermanentlyDeletedException or UnauthorizedAccessException)
         {
             log.Write(LogKind.Error, e.Message, failed: true);
             return new OperationResult(Outcome.Failed, e.Message);

@@ -53,6 +53,11 @@ public sealed class WindowsRecycleBin : IRecycleBin
         var result = operation.PerformOperations();
         operation.GetAnyOperationsAborted(out var aborted);
 
+        if (sink.DeletedPermanently)
+        {
+            throw new PermanentlyDeletedException($"Windows deleted this without using the recycle bin: {path}");
+        }
+
         var failure = sink.Failure < 0 ? sink.Failure : result;
         if (failure is AccessDenied or RequiresElevation or AccessDeniedSource)
         {
@@ -70,12 +75,13 @@ public sealed class WindowsRecycleBin : IRecycleBin
         }
     }
 
-    private sealed class Sink : IFileOperationProgressSink
+    internal sealed class Sink : IFileOperationProgressSink
     {
         private const uint DeleteRecycleIfPossible = 0x80;
 
         public int Failure { get; private set; }
         public bool WouldDeletePermanently { get; private set; }
+        public bool DeletedPermanently { get; private set; }
 
         public int PreDeleteItem(uint flags, nint item)
         {
@@ -91,6 +97,8 @@ public sealed class WindowsRecycleBin : IRecycleBin
         public int PostDeleteItem(uint flags, nint item, int result, nint created)
         {
             Failure = result < 0 ? result : Failure;
+            // 휴지통에 들어갔으면 그곳에 새로 생긴 항목이 함께 온다.
+            DeletedPermanently |= result >= 0 && created == 0;
             return 0;
         }
 
@@ -147,7 +155,7 @@ public sealed class WindowsRecycleBin : IRecycleBin
     }
 
     [ComImport, Guid("04B0F1A7-9490-44BC-96E1-4296A31252E2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IFileOperationProgressSink
+    internal interface IFileOperationProgressSink
     {
         [PreserveSig] int StartOperations();
         [PreserveSig] int FinishOperations(int result);

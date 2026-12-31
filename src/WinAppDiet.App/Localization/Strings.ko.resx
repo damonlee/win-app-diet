@@ -234,6 +234,9 @@
   <data name="Reason_UninstallFailed" xml:space="preserve">
     <value>제거를 실행했지만 남아 있음</value>
   </data>
+  <data name="Reason_DiskError" xml:space="preserve">
+    <value>디스크를 읽을 수 없음</value>
+  </data>
   <data name="Reason_MissingOnExternalDrive" xml:space="preserve">
     <value>외장 드라이브에서 찾을 수 없음</value>
   </data>

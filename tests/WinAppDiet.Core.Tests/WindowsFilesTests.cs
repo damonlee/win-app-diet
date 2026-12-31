@@ -36,6 +36,22 @@ public sealed class RecycleBinTests : IDisposable
         var bin = $@"{Path.GetPathRoot(original)}$Recycle.Bin\{WindowsIdentity.GetCurrent().User}";
         return Directory.EnumerateFiles(bin, "$I*").Where(f => Encoding.Unicode.GetString(File.ReadAllBytes(f)[28..]).TrimEnd('\0') == original);
     }
+
+    [Fact]
+    public void Notices_when_an_item_did_not_reach_the_bin()
+    {
+        var recycled = new WindowsRecycleBin.Sink();
+        recycled.PostDeleteItem(0, 0, 0, created: 1);
+        Assert.False(recycled.DeletedPermanently);
+
+        var gone = new WindowsRecycleBin.Sink();
+        gone.PostDeleteItem(0, 0, 0, created: 0);
+        Assert.True(gone.DeletedPermanently);
+
+        var failed = new WindowsRecycleBin.Sink();
+        failed.PostDeleteItem(0, 0, unchecked((int)0x80004005), created: 0);
+        Assert.False(failed.DeletedPermanently);
+    }
 }
 
 public sealed class RecycleBinInUseTests : IDisposable
@@ -88,4 +104,15 @@ public sealed class ProcessInspectorTests : IDisposable
     [Fact]
     public void Sees_services_without_admin_rights() =>
         Assert.Contains("services.exe", new WindowsProcessInspector().FindRunning(Environment.SystemDirectory), StringComparer.OrdinalIgnoreCase);
+
+    [Fact]
+    public void Refuses_to_answer_when_programs_cannot_be_listed() =>
+        Assert.Throws<IOException>(() => new WindowsProcessInspector(_ => null).FindRunning(_temp.Path));
+
+    [Fact]
+    public void Ignores_a_single_program_that_cannot_be_read()
+    {
+        var inspector = new WindowsProcessInspector(id => id == Environment.ProcessId ? @"\Device\X\a.exe" : null);
+        Assert.Empty(inspector.FindRunning(_temp.Path));
+    }
 }

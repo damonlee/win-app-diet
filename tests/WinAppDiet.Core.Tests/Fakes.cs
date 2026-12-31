@@ -57,7 +57,19 @@ public sealed class FakeFileSystem : IFileSystem
             && p.StartsWith(directory.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)
             && p[(directory.TrimEnd('\\').Length + 1)..].Count(c => c == '\\') <= maxDepth).Order().FirstOrDefault();
 
-    public bool IsReparsePoint(string path) => ReparsePoints.Contains(path);
+    /// <summary>연결 폴더와 그것이 가리키는 실제 폴더.</summary>
+    public Dictionary<string, string> Links { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsReparsePoint(string path) => ReparsePoints.Contains(path) || Links.ContainsKey(path);
+
+    public int Resolved { get; private set; }
+
+    public string ResolveLinks(string path)
+    {
+        Resolved++;
+        return Links.Where(l => path.StartsWith(l.Key + "\\", StringComparison.OrdinalIgnoreCase))
+            .Select(l => l.Value + path[l.Key.Length..]).FirstOrDefault(path);
+    }
 }
 
 public sealed class FakeRegistry : Registry.IUninstallRegistry

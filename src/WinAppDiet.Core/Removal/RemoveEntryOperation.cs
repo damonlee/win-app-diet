@@ -1,3 +1,4 @@
+using WinAppDiet.Core.Files;
 using WinAppDiet.Core.Registry;
 
 namespace WinAppDiet.Core.Removal;
@@ -37,7 +38,7 @@ public sealed class RemoveEntryOperation(RemovalServices services, IReadOnlySet<
                 log.Write(LogKind.Delete, shortcut.Path);
                 await services.Actions.RecycleShortcutAsync(app.App.Key, app.App.Fingerprint, shortcut.Path, ct);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException and not PermanentlyDeletedException or UnauthorizedAccessException)
             {
                 log.Write(LogKind.Error, $"{shortcut.Path}: {e.Message}", failed: true);
             }
