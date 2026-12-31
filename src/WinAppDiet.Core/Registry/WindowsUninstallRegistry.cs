@@ -47,7 +47,14 @@ public sealed class WindowsUninstallRegistry(IReadOnlyDictionary<Hive, RegistryR
     {
         Validate(key);
         using var root = OpenRoot(key.Hive, writable: true);
-        root?.DeleteSubKeyTree(key.Name, throwOnMissingSubKey: false);
+        try
+        {
+            root?.DeleteSubKeyTree(key.Name, throwOnMissingSubKey: false);
+        }
+        catch (SecurityException e)
+        {
+            throw new UnauthorizedAccessException(e.Message, e);
+        }
     }
 
     public void Create(AppKey key, RegNode node)
