@@ -15,6 +15,10 @@ public sealed class FakeService : IAppService
     public List<RemovalRequest> Requests { get; } = [];
     public Func<RemovalRequest, ScannedApp, OperationResult> Result { get; set; } = (_, _) => new(Outcome.Removed);
     public TaskCompletionSource? Gate { get; set; }
+
+    /// <summary>실제 서비스처럼 화면이 아닌 스레드에서 진행 상황을 알린다.</summary>
+    public bool ReportsFromBackground { get; set; }
+
     public CancellationToken Stop { get; private set; }
     public List<BackupInfo> Backups { get; } = [];
     public List<BackupInfo> Restored { get; } = [];
@@ -35,6 +39,12 @@ public sealed class FakeService : IAppService
             if (Gate is not null)
             {
                 await Gate.Task;
+            }
+
+            if (ReportsFromBackground)
+            {
+                await Task.Run(() => progress(app.App.Key, Result(request, app)));
+                continue;
             }
 
             progress(app.App.Key, Result(request, app));

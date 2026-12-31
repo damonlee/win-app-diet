@@ -19,7 +19,6 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly Action<AppSettings> _saveSettings;
     private readonly Action<AppTheme> _applyTheme;
-    private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private List<AppRowViewModel> _apps = [], _unlisted = [];
     private CancellationTokenSource? _stop;
     private bool _changingSelection;
@@ -315,6 +314,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task RunAsync(RemovalKind kind, List<AppRowViewModel> rows, IReadOnlySet<string> excludedShortcuts)
     {
+        // 생성자에서는 화면 루프가 아직 시작되지 않아 값이 없으므로 명령이 실행될 때 읽는다.
+        var ui = SynchronizationContext.Current;
         var byKey = rows.ToDictionary(r => r.App!.App.Key);
         rows.ForEach(r => r.SetState(RowState.Waiting));
         (ProgressDone, ProgressTotal) = (0, rows.Count);
@@ -326,7 +327,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             await _service.RunAsync(
                 new RemovalRequest(kind, [.. rows.Select(r => r.App!)], excludedShortcuts),
-                (key, result) => OnUi(() =>
+                (key, result) => On(ui, () =>
                 {
                     byKey[key].SetState(result is null ? RowState.Running : RowState.Done, result);
                     ProgressDone += result is null ? 0 : 1;
@@ -350,15 +351,15 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    private void OnUi(Action action)
+    private static void On(SynchronizationContext? ui, Action action)
     {
-        if (_ui is null || SynchronizationContext.Current == _ui)
+        if (ui is null || SynchronizationContext.Current == ui)
         {
             action();
         }
         else
         {
-            _ui.Post(_ => action(), null);
+            ui.Post(_ => action(), null);
         }
     }
 

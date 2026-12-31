@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Threading;
 using WinAppDiet.App.Localization;
 using WinAppDiet.App.Services;
 using WinAppDiet.App.Settings;
@@ -282,6 +283,59 @@ public sealed class MainViewModelTests
         _vm.FocusedRow = Row("Astro");
         await Task.Yield();
         Assert.Equal("REG Astro", _vm.Panel.RegistryText);
+    }
+
+    [Fact]
+    public void Progress_from_the_background_changes_rows_only_on_the_ui_thread()
+    {
+        // 앱은 화면 루프가 시작되기 전에 ViewModel을 만든다. 그때는 SynchronizationContext가 아직 없다.
+        var strays = new List<string?>();
+        string? status = null;
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            var ui = Environment.CurrentManagedThreadId;
+            _service.ReportsFromBackground = true;
+            var vm = new MainViewModel(_service, _dialogs, _text, new AppSettings(), _ => { }, _ => { });
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.InvokeAsync(async () =>
+            {
+                try
+                {
+                    await vm.ScanCommand.ExecuteAsync(null);
+                    var row = vm.Rows[0];
+                    row.PropertyChanged += (_, e) =>
+                    {
+                        if (Environment.CurrentManagedThreadId != ui)
+                        {
+                            lock (strays)
+                            {
+                                strays.Add(e.PropertyName);
+                            }
+                        }
+                    };
+                    row.IsSelected = true;
+                    await vm.PrimaryActionCommand.ExecuteAsync(null);
+                    status = row.Status;
+                }
+                catch (Exception e)
+                {
+                    error = e;
+                }
+                finally
+                {
+                    dispatcher.InvokeShutdown();
+                }
+            });
+            Dispatcher.Run();
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+
+        Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
+        Assert.Null(error);
+        Assert.Empty(strays);
+        Assert.Equal("Removed", status);
     }
 
     [Fact]
