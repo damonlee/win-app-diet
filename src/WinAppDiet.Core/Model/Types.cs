@@ -36,4 +36,8 @@ public sealed record InstalledApp(
     public static InstalledApp Unreadable(AppKey key) => new(key, key.Name, null, null, null, "") { IsUnreadable = true };
 }
 
-public sealed record ScannedApp(InstalledApp App, Verdict Verdict, Reason Reason);
+public sealed record ScannedApp(InstalledApp App, Verdict Verdict, Reason Reason)
+{
+    /// <summary>설치 경로를 등록하지 않은 앱의 추정 폴더. 틀릴 수 있어 보여 주고 열 때만 쓰고 삭제에는 쓰지 않는다.</summary>
+    public string? GuessedFolder { get; init; }
+}

@@ -12,13 +12,15 @@ public enum RowState { Idle, Waiting, Running, Done }
 public sealed class AppRowViewModel : ObservableObject
 {
     private readonly Localizer _text;
+    private readonly bool _isGuessed;
     private bool _isSelected, _isSuitable, _isLocked;
     private RowState _state;
 
     public AppRowViewModel(ScannedApp app, Localizer text)
     {
         (App, _text) = (app, text);
-        (Name, Location) = (app.App.DisplayName, app.App.InstallLocation ?? "");
+        (Name, Location) = (app.App.DisplayName, app.App.InstallLocation is { Length: > 0 } location ? location : app.GuessedFolder ?? "");
+        _isGuessed = Location.Length > 0 && Location == app.GuessedFolder;
     }
 
     public AppRowViewModel(UnlistedFolder folder, Localizer text)
@@ -32,7 +34,10 @@ public sealed class AppRowViewModel : ObservableObject
 
     public string Name { get; }
 
+    /// <summary>등록된 설치 경로, 없으면 추정한 폴더. 표시와 열기에만 쓴다.</summary>
     public string Location { get; }
+
+    public string LocationText => _isGuessed ? _text.Format("Location_Guessed", Location) : Location;
 
     /// <summary>열어 볼 폴더가 있을 때만 버튼을 보여 준다.</summary>
     public bool CanOpenFolder => Location.Length > 0 && App?.Verdict != Verdict.MissingFiles;
@@ -96,6 +101,7 @@ public sealed class AppRowViewModel : ObservableObject
 
     public void Refresh()
     {
+        OnPropertyChanged(nameof(LocationText));
         OnPropertyChanged(nameof(Finding));
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(HasProblem));

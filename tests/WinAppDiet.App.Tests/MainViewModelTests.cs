@@ -392,6 +392,29 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task A_guessed_folder_is_marked_and_can_only_be_opened()
+    {
+        var guessed = AppAt("G", null) with { GuessedFolder = @"D:\Guess" };
+        _service.Scan = new ScanResult([guessed, AppAt("N", null), AppAt("R", @"D:\Real")], []);
+        _vm.Language = AppLanguage.Korean;
+        await Scanned(AppTab.All);
+
+        Assert.Equal(@"추정: D:\Guess", Row("G").LocationText);
+        Assert.Equal(@"D:\Real", Row("R").LocationText);
+        Assert.Equal("", Row("N").LocationText);
+        Assert.False(Row("N").CanOpenFolder);
+        Assert.True(Row("G").CanOpenFolder);
+        _vm.OpenFolderCommand.Execute(Row("G"));
+        Assert.Equal([@"D:\Guess"], _dialogs.Opened);
+
+        // 삭제 쪽이 읽는 값은 비어 있어야 한다.
+        Assert.Null(Row("G").App!.App.InstallLocation);
+
+        _vm.Language = AppLanguage.English;
+        Assert.Equal(@"Guess: D:\Guess", Row("G").LocationText);
+    }
+
+    [Fact]
     public void Switching_theme_applies_and_saves_it()
     {
         Assert.Equal(AppTheme.Dark, _vm.Theme);

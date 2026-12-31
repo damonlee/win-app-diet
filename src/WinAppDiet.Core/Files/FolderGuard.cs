@@ -79,7 +79,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
         var paths = new List<(AppKey, string)>();
         foreach (var app in apps)
         {
-            foreach (var folder in FoldersOf(app).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var folder in FoldersOf(app, fs).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (!resolved.TryGetValue(folder, out var real))
                 {
@@ -95,7 +95,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
         return _last.Paths;
     }
 
-    private IEnumerable<string> FoldersOf(InstalledApp app)
+    internal static IEnumerable<string> FoldersOf(InstalledApp app, IFileSystem fs)
     {
         if (PathRules.Normalize(app.InstallLocation) is { } location)
         {

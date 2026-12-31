@@ -29,8 +29,10 @@ public sealed class WindowsAppService : IAppService
     public Task<ScanResult> ScanAsync(CancellationToken ct) => Task.Run(async () =>
     {
         var apps = await new AppScanner(_windows.Registry, _classifier, _attempts).ScanAsync(ct);
-        var unlisted = new UnlistedFinder(_windows.Files, UnlistedFinder.DefaultRoots()).Find(_windows.Registry.ReadAllApps());
-        return new ScanResult(apps, unlisted);
+        var all = _windows.Registry.ReadAllApps();
+        var unlisted = new UnlistedFinder(_windows.Files, UnlistedFinder.DefaultRoots()).Find(all);
+        var guessed = new FolderGuesser(_windows.Files, FolderGuard.SystemFolders()).Guess(all);
+        return new ScanResult([.. apps.Select(a => a with { GuessedFolder = guessed.GetValueOrDefault(a.App.Key) })], unlisted);
     }, ct);
 
     public Task<RemovalPlan> PlanAsync(RemovalKind kind, IReadOnlyList<ScannedApp> apps) => Task.Run(() =>
