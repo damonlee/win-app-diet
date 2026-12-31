@@ -10,10 +10,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>en;ko</SatelliteResourceLanguages>
-    <!-- .NET 11.0.1에서는 WPF의 DirectWriteForwarder.dll을 메모리에서 읽으면 시작하자마자 죽는다(BadImageFormatException).
-         임시 폴더에 풀어 실행하면 동작한다. 이 방식을 권하지 않는다는 NETSDK1244 경고는 그래서 끈다. -->
-    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
-    <NoWarn>$(NoWarn);NETSDK1244</NoWarn>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <ItemGroup>
@@ -27,4 +23,14 @@
   <ItemGroup>
     <Using Include="System.IO" />
   </ItemGroup>
+  <!-- .NET 11.0.1은 이 DLL을 exe 안에서 읽지 못하고 시작 직후 죽는다(BadImageFormatException).
+       임시 폴더에 푸는 방식(IncludeAllContentForSelfExtract)은 쓰지 않는다. 거기 풀린 DLL을 바꿔치기하면
+       관리자 도우미가 그 코드를 관리자 권한으로 실행하기 때문이다. -->
+  <Target Name="KeepMixedDllOutsideBundle" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <MixedDll Include="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'DirectWriteForwarder'" />
+      <ResolvedFileToPublish Remove="@(MixedDll)" />
+      <ResolvedFileToPublish Include="@(MixedDll)" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 </Project>

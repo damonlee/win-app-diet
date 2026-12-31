@@ -10,7 +10,9 @@ public sealed record ScanResult(IReadOnlyList<ScannedApp> Apps, IReadOnlyList<Un
 
 public enum RemovalKind { RemoveEntry, ForceRemove, ForceRemoveEntryOnly, Uninstall }
 
-public sealed record RemovalRequest(RemovalKind Kind, IReadOnlyList<ScannedApp> Apps, IReadOnlySet<string> ExcludedShortcuts);
+/// <param name="Folders">사용자가 확인한 폴더. 이 밖의 폴더는 지우지 않는다.</param>
+/// <param name="Shortcuts">사용자가 승인한 바로가기. 이 밖의 바로가기는 지우지 않는다.</param>
+public sealed record RemovalRequest(RemovalKind Kind, IReadOnlyList<ScannedApp> Apps, IReadOnlySet<string> Folders, IReadOnlySet<string> Shortcuts);
 
 /// <summary>실행 전에 사용자에게 보여 줄 실제 대상.</summary>
 public sealed record RemovalPlan(

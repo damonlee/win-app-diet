@@ -276,6 +276,9 @@
   <data name="GuardResult_UsedByOtherApp" xml:space="preserve">
     <value>Shared with another app</value>
   </data>
+  <data name="GuardResult_UnreadableApp" xml:space="preserve">
+    <value>Another app's entry can't be read</value>
+  </data>
   <data name="GuardResult_ReparsePoint" xml:space="preserve">
     <value>Linked folder</value>
   </data>

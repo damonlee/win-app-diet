@@ -53,7 +53,17 @@ public sealed class ElevatedPrivilegedActions(Func<CancellationToken, Task<Strea
 
         if (_channel is null)
         {
-            _stream = await connect(ct);
+            try
+            {
+                _stream = await connect(ct);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // 앱마다 권한 창을 다시 띄우지 않는다.
+                _broken = true;
+                throw;
+            }
+
             _channel = new HelperChannel(_stream);
         }
 

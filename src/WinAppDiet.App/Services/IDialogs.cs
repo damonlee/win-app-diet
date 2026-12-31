@@ -9,7 +9,7 @@ public sealed record ConfirmRequest(
     string Title, string Note, string Action, bool IsDangerous,
     IReadOnlyList<ConfirmSection> Sections, IReadOnlyList<Shortcut> Shortcuts);
 
-public sealed record ConfirmResult(IReadOnlySet<string> ExcludedShortcuts);
+public sealed record ConfirmResult(IReadOnlySet<string> ApprovedShortcuts);
 
 public interface IDialogs
 {

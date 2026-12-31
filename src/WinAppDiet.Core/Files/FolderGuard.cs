@@ -3,7 +3,7 @@ using WinAppDiet.Core.Scanning;
 
 namespace WinAppDiet.Core.Files;
 
-public enum GuardResult { Allowed, NotSpecified, InvalidPath, ProtectedFolder, UsedByOtherApp, ReparsePoint }
+public enum GuardResult { Allowed, NotSpecified, InvalidPath, ProtectedFolder, UsedByOtherApp, UnreadableApp, ReparsePoint }
 
 /// <summary>앱 폴더를 통째로 지워도 되는지 판단한다. 확신할 수 없으면 허용하지 않는다.</summary>
 public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> protectedFolders)
@@ -20,7 +20,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             .. Enum.GetValues<Environment.SpecialFolder>().Distinct().Select(Environment.GetFolderPath).Where(p => p.Length > 0),
             Path.Combine(local, "Programs"),
             Path.Combine(profile, "AppData", "LocalLow"),
-            Path.Combine(profile, "Downloads"),
+            KnownFolders.Downloads() ?? Path.Combine(profile, "Downloads"),
         ];
     }
 
@@ -44,7 +44,13 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             return GuardResult.ProtectedFolder;
         }
 
-        if (allApps.Where(a => a.Key != target.Key).SelectMany(FoldersOf).Any(other => PathRules.Overlaps(folder, other)))
+        var others = allApps.Where(a => a.Key != target.Key).ToList();
+        if (others.Any(a => a.IsUnreadable))
+        {
+            return GuardResult.UnreadableApp;
+        }
+
+        if (others.SelectMany(FoldersOf).Any(other => PathRules.Overlaps(folder, other)))
         {
             return GuardResult.UsedByOtherApp;
         }
@@ -67,10 +73,13 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             yield return location;
         }
 
-        if (PathRules.Normalize(CommandLine.Parse(app.UninstallString, fs)?.Executable) is { } exe
-            && Path.GetDirectoryName(exe) is { } folder)
+        // 설치 위치를 적지 않는 앱이 많아 제거 프로그램과 아이콘의 위치도 본다.
+        foreach (var file in new[] { CommandLine.Parse(app.UninstallString, fs)?.Executable, app.DisplayIcon })
         {
-            yield return folder;
+            if (Path.GetDirectoryName(PathRules.Normalize(file)) is { } folder)
+            {
+                yield return folder;
+            }
         }
     }
 

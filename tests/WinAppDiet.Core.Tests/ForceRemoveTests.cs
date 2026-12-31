@@ -120,4 +120,42 @@ public sealed class ForceRemoveTests : IDisposable
         Assert.Equal(Outcome.Skipped, (await _f.Force(app)).Outcome);
         AssertUntouched(app);
     }
+
+    [Fact]
+    public async Task A_folder_the_user_did_not_see_is_never_recycled()
+    {
+        using var f = new RemovalFixture();
+        f.Files.Add(@"D:\Vendor\b.txt");
+        var a = f.Register("A", null, @"D:\Vendor\unA.exe");
+        var b = f.Register("B", @"D:\Vendor", @"D:\Vendor\unB.exe");
+        var results = new Dictionary<string, OperationResult?>();
+        var runner = new RemovalRunner();
+        runner.Progress += (key, result) => results[key.Name] = result;
+
+        // 확인할 때는 B의 폴더를 A도 써서 목록에 나오지 않았다. A를 지우고 나면 그 이유가 사라진다.
+        await runner.RunAsync([a, b], new ForceRemoveOperation(f.Services, RemovalFixture.Set([])), f.Log, default);
+
+        Assert.Empty(f.Bin.Sent);
+        Assert.Equal(Outcome.NeedsEntryOnlyConfirmation, results["B"]!.Outcome);
+        Assert.True(f.Has(b));
+    }
+
+    [Fact]
+    public async Task A_helper_that_never_connects_is_tried_once()
+    {
+        using var f = new RemovalFixture();
+        var attempts = 0;
+        await using var elevated = new Privileged.ElevatedPrivilegedActions(_ =>
+        {
+            attempts++;
+            throw new IOException("no connection");
+        });
+        f.Services = f.Services with { Actions = new Privileged.RoutingPrivilegedActions(f.Local, elevated) };
+        var apps = Enumerable.Range(0, 5).Select(i => f.Register($"A{i}", $@"D:\Games\A{i}", $@"D:\Games\A{i}\un.exe")).ToList();
+
+        await new RemovalRunner().RunAsync(apps, new RemoveEntryOperation(f.Services, RemovalFixture.Set([])), f.Log, default);
+
+        Assert.Equal(1, attempts);
+        Assert.All(apps, a => Assert.True(f.Has(a)));
+    }
 }

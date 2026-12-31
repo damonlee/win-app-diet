@@ -37,6 +37,10 @@ Windows에 남은 앱 찌꺼기를 찾아 정리하는 도구입니다. 화면�
 - "목록에 없음"은 후보입니다. 설치하지 않고 쓰는 앱도 나올 수 있어 찾기만 합니다.
 - 실행 파일에 코드 서명이 없어 Windows SmartScreen 경고가 나올 수 있습니다.
 
+## 설치
+
+배포 폴더를 통째로 `C:\Program Files` 아래에 두는 것을 권합니다. 이 앱은 필요할 때 관리자 권한으로 다시 실행되므로, 다른 프로그램이 파일을 바꿀 수 없는 곳에 두는 편이 안전합니다.
+
 ## 빌드
 
 [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)가 필요합니다.
@@ -46,7 +50,7 @@ dotnet test WinAppDiet.slnx
 dotnet run --project src/WinAppDiet.App
 ```
 
-.NET 설치 없이 실행되는 exe 하나 만들기:
+.NET 설치 없이 실행되는 배포 폴더 만들기(exe와 DLL을 함께 두어야 합니다):
 
 ```powershell
 dotnet publish src/WinAppDiet.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish

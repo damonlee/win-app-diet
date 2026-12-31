@@ -4,7 +4,8 @@ using WinAppDiet.Core.Registry;
 namespace WinAppDiet.Core.Removal;
 
 /// <summary>정상 삭제가 안 되는 앱의 폴더를 휴지통으로 보내고 목록에서 지운다.</summary>
-public sealed class ForceRemoveOperation(RemovalServices services, bool entryOnly = false) : IRemovalOperation
+/// <param name="approvedFolders">확인 창에 나온 폴더. 앞의 앱을 지우면서 조건이 바뀌어도 이 밖의 폴더는 지우지 않는다.</param>
+public sealed class ForceRemoveOperation(RemovalServices services, IReadOnlySet<string> approvedFolders, bool entryOnly = false) : IRemovalOperation
 {
     public async Task<OperationResult> RunAsync(ScannedApp app, IOperationLog log, CancellationToken ct)
     {
@@ -17,6 +18,11 @@ public sealed class ForceRemoveOperation(RemovalServices services, bool entryOnl
         if (recycleFolder)
         {
             var guard = services.Guard.Check(app.App, services.Registry.ReadAllApps());
+            if (guard == GuardResult.Allowed && !approvedFolders.Contains(app.App.InstallLocation!))
+            {
+                guard = GuardResult.UsedByOtherApp;
+            }
+
             if (guard != GuardResult.Allowed)
             {
                 log.Write(LogKind.Check, $"{app.App.InstallLocation}: {guard}", failed: true);

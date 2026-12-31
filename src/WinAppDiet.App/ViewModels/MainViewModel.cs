@@ -13,6 +13,7 @@ namespace WinAppDiet.App.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject
 {
+    private static readonly IReadOnlySet<string> NoPaths = new HashSet<string>();
     private readonly IAppService _service;
     private readonly IDialogs _dialogs;
     private readonly Localizer _text;
@@ -164,11 +165,11 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            await RunAsync(kind, rows, confirmed.ExcludedShortcuts);
+            await RunAsync(kind, rows, confirmed.Folders, confirmed.Shortcuts);
             var leftovers = rows.Where(r => r.Result?.Outcome == Outcome.NeedsEntryOnlyConfirmation).ToList();
             if (leftovers.Count > 0 && await ConfirmEntryOnlyAsync(leftovers) is not null)
             {
-                await RunAsync(RemovalKind.ForceRemoveEntryOnly, leftovers, confirmed.ExcludedShortcuts);
+                await RunAsync(RemovalKind.ForceRemoveEntryOnly, leftovers, NoPaths, NoPaths);
             }
         }
         catch (Exception e)
@@ -190,7 +191,16 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             Panel.ShowLog();
-            await _service.RestoreAsync(backup, Panel.Enqueue);
+            IsRestoring = true;
+            try
+            {
+                await _service.RestoreAsync(backup, Panel.Enqueue);
+            }
+            finally
+            {
+                IsRestoring = false;
+            }
+
             await LoadAsync();
             Message = _text.Format("Restore_Done", backup.DisplayName);
         }
@@ -209,6 +219,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenFolder(AppRowViewModel row) => _dialogs.OpenFolder(row.Location);
+
+    /// <summary>복원 도중에 창을 닫으면 항목이 반만 만들어질 수 있다.</summary>
+    public bool IsRestoring { get; private set; }
 
     private bool IsIdle => !IsBusy;
 
@@ -285,7 +298,8 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshRows();
     }
 
-    private async Task<ConfirmResult?> ConfirmAsync(RemovalKind kind, List<AppRowViewModel> rows)
+    /// <summary>사용자가 실제로 보고 승인한 폴더와 바로가기만 돌려준다.</summary>
+    private async Task<(IReadOnlySet<string> Folders, IReadOnlySet<string> Shortcuts)?> ConfirmAsync(RemovalKind kind, List<AppRowViewModel> rows)
     {
         var plan = await _service.PlanAsync(kind, [.. rows.Select(r => r.App!)]);
         ConfirmSection[] sections =
@@ -294,13 +308,14 @@ public sealed partial class MainViewModel : ObservableObject
             new(_text["Confirm_Keys"], plan.Keys),
             new(_text["Confirm_Folders"], plan.Folders),
         ];
-        return await _dialogs.ConfirmAsync(new ConfirmRequest(
+        var result = await _dialogs.ConfirmAsync(new ConfirmRequest(
             _text.Format($"Confirm_{kind}", rows.Count),
             _text[kind == RemovalKind.Uninstall ? "Confirm_UninstallNote" : "Confirm_BackupNote"],
             PrimaryActionText,
             IsPrimaryActionDangerous,
             [.. sections.Where(s => s.Items.Count > 0)],
             plan.Shortcuts));
+        return result is null ? null : (plan.Folders.ToHashSet(StringComparer.OrdinalIgnoreCase), result.ApprovedShortcuts);
     }
 
     private Task<ConfirmResult?> ConfirmEntryOnlyAsync(List<AppRowViewModel> rows) => _dialogs.ConfirmAsync(new ConfirmRequest(
@@ -312,7 +327,8 @@ public sealed partial class MainViewModel : ObservableObject
             [.. rows.Select(r => $"{r.Name} ({AppRowViewModel.DescribeDetail(r.Result!.Detail ?? "", _text)}): {r.Location}")])],
         []));
 
-    private async Task RunAsync(RemovalKind kind, List<AppRowViewModel> rows, IReadOnlySet<string> excludedShortcuts)
+    private async Task RunAsync(
+        RemovalKind kind, List<AppRowViewModel> rows, IReadOnlySet<string> folders, IReadOnlySet<string> shortcuts)
     {
         // 생성자에서는 화면 루프가 아직 시작되지 않아 값이 없으므로 명령이 실행될 때 읽는다.
         var ui = SynchronizationContext.Current;
@@ -326,7 +342,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             await _service.RunAsync(
-                new RemovalRequest(kind, [.. rows.Select(r => r.App!)], excludedShortcuts),
+                new RemovalRequest(kind, [.. rows.Select(r => r.App!)], folders, shortcuts),
                 (key, result) => On(ui, () =>
                 {
                     byKey[key].SetState(result is null ? RowState.Running : RowState.Done, result);

@@ -10,7 +10,7 @@ public static partial class CommandLine
     public static ParsedCommand? Parse(string? text, IFileSystem fs)
     {
         var command = Environment.ExpandEnvironmentVariables(text ?? "").Trim();
-        var (exe, args) = command.StartsWith('"') ? SplitQuoted(command) : SplitUnquoted(command, fs);
+        var (exe, args) = command.StartsWith('"') ? SplitQuoted(command, fs) : SplitUnquoted(command, fs);
         if (exe.Length == 0)
         {
             return null;
@@ -21,12 +21,11 @@ public static partial class CommandLine
         return new ParsedCommand(exe, args, code.Success ? code.Value : null);
     }
 
-    private static (string, string) SplitQuoted(string command)
+    private static (string, string) SplitQuoted(string command, IFileSystem fs)
     {
         var end = command.IndexOf('"', 1);
-        return end < 0
-            ? (command[1..].Trim(), "")
-            : (command[1..end].Trim(), command[(end + 1)..].Trim());
+        var exe = (end < 0 ? command[1..] : command[1..end]).Trim();
+        return (FindFile(exe, fs) ?? exe, end < 0 ? "" : command[(end + 1)..].Trim());
     }
 
     /// <summary>따옴표가 없으면 경로 속 공백과 인수의 경계가 모호하므로, 존재하는 후보를 우선한다.</summary>
@@ -36,12 +35,46 @@ public static partial class CommandLine
         if (ends.Count == 0)
         {
             var space = command.IndexOf(' ');
-            return space < 0 ? (command, "") : (command[..space], command[(space + 1)..].Trim());
+            if (space < 0)
+            {
+                return (FindFile(command, fs) ?? command, "");
+            }
+
+            return Path.IsPathFullyQualified(command)
+                ? SplitAtExistingFile(command, fs)
+                : (command[..space], command[(space + 1)..].Trim());
         }
 
         var end = ends.Find(e => fs.GetState(command[..e]) == PathState.Exists);
         end = end == 0 ? ends[0] : end;
         return (command[..end], command[end..].Trim());
+    }
+
+    /// <summary>실제로 있는 파일로만 경계를 정한다. 없으면 추측하지 않고 빈 값을 돌려준다.</summary>
+    private static (string, string) SplitAtExistingFile(string command, IFileSystem fs)
+    {
+        for (var end = command.Length; end > 0; end = command.LastIndexOf(' ', end - 1))
+        {
+            if (FindFile(command[..end].TrimEnd(), fs) is { } file)
+            {
+                return (file, command[end..].Trim());
+            }
+        }
+
+        return ("", "");
+    }
+
+    /// <summary>Windows처럼 확장자 없는 이름에는 .exe를 붙여 찾는다. 폴더 이름을 파일로 착각하지 않도록 확장자 없는 경로 자체는 받지 않는다.</summary>
+    private static string? FindFile(string path, IFileSystem fs)
+    {
+        if (!Path.IsPathFullyQualified(path))
+        {
+            return null;
+        }
+
+        return Path.HasExtension(path) && fs.GetState(path) == PathState.Exists ? path
+            : fs.GetState(path + ".exe") == PathState.Exists ? path + ".exe"
+            : null;
     }
 
     [GeneratedRegex(@"\.(exe|cmd|bat)(?=\s|$)", RegexOptions.IgnoreCase)]

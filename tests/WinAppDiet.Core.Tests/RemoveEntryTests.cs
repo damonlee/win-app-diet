@@ -125,4 +125,17 @@ public sealed class RemoveEntryTests : IDisposable
         Assert.True(_f.Has(app));
         await Assert.ThrowsAnyAsync<IOException>(() => _f.Local.RestoreAsync(text, default));
     }
+
+    [Fact]
+    public async Task A_shortcut_the_user_did_not_see_is_never_recycled()
+    {
+        using var f = new RemovalFixture();
+        f.Links.Add(new Shortcut(@"C:\Menu\A.lnk", @"D:\Games\A\a.exe", false));
+        var app = f.Register();
+
+        var result = await new RemoveEntryOperation(f.Services, RemovalFixture.Set([])).RunAsync(app, f.Log, default);
+
+        Assert.Equal(Outcome.Removed, result.Outcome);
+        Assert.Empty(f.Bin.Sent);
+    }
 }

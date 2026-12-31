@@ -36,6 +36,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             e.Cancel = true;
         }
 
+        e.Cancel |= _model.IsRestoring;
+
         base.OnClosing(e);
     }
 

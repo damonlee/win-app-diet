@@ -89,4 +89,38 @@ public sealed class RegistryRoundTripTests : IDisposable
         public static void SetValue(RegistryKey key, string name, int type, byte[] data) =>
             Assert.Equal(0, RegSetValueExW(key.Handle, name, 0, type, data, data.Length));
     }
+
+    [Fact]
+    public void A_failed_restore_leaves_nothing_behind()
+    {
+        var broken = new RegNode("A", [new RegValue("Ok", RegistryValueKind.String, "1"), new RegValue("Bad", RegistryValueKind.DWord, "text")], []);
+
+        Assert.ThrowsAny<Exception>(() => _registry.Create(_key, broken));
+
+        Assert.Null(_registry.Read(_key));
+    }
+
+    [Fact]
+    public void An_unreadable_key_is_not_reported_as_missing()
+    {
+        _registry.Create(_key, Make.Node(("X", "1")));
+        var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var deny = new System.Security.AccessControl.RegistryAccessRule(
+            me, System.Security.AccessControl.RegistryRights.QueryValues, System.Security.AccessControl.AccessControlType.Deny);
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey($@"{_base}\A", writable: true)!;
+        using var acl = Microsoft.Win32.Registry.CurrentUser.OpenSubKey($@"{_base}\A", RegistryKeyPermissionCheck.ReadWriteSubTree,
+            System.Security.AccessControl.RegistryRights.ChangePermissions | System.Security.AccessControl.RegistryRights.ReadPermissions)!;
+        var security = acl.GetAccessControl();
+        security.AddAccessRule(deny);
+        acl.SetAccessControl(security);
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => _registry.Read(_key));
+        }
+        finally
+        {
+            security.RemoveAccessRule(deny);
+            acl.SetAccessControl(security);
+        }
+    }
 }

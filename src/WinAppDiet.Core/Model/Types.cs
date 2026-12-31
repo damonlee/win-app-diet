@@ -27,6 +27,12 @@ public sealed record InstalledApp(
     string? InstallLocation,
     string? UninstallString,
     string? DisplayIcon,
-    string Fingerprint);
+    string Fingerprint)
+{
+    /// <summary>내용을 읽을 수 없어 어느 폴더를 쓰는지 모르는 항목.</summary>
+    public bool IsUnreadable { get; init; }
+
+    public static InstalledApp Unreadable(AppKey key) => new(key, key.Name, null, null, null, "") { IsUnreadable = true };
+}
 
 public sealed record ScannedApp(InstalledApp App, Verdict Verdict, Reason Reason);

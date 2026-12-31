@@ -61,9 +61,9 @@ public sealed class WindowsAppService : IAppService
                 new WindowsProcessInspector(), new RoutingPrivilegedActions(_windows.Local, elevated));
             IRemovalOperation operation = request.Kind switch
             {
-                RemovalKind.RemoveEntry => new RemoveEntryOperation(services, request.ExcludedShortcuts),
-                RemovalKind.ForceRemove => new ForceRemoveOperation(services),
-                RemovalKind.ForceRemoveEntryOnly => new ForceRemoveOperation(services, entryOnly: true),
+                RemovalKind.RemoveEntry => new RemoveEntryOperation(services, request.Shortcuts),
+                RemovalKind.ForceRemove => new ForceRemoveOperation(services, request.Folders),
+                RemovalKind.ForceRemoveEntryOnly => new ForceRemoveOperation(services, request.Folders, entryOnly: true),
                 RemovalKind.Uninstall => new RunUninstallerOperation(services, RunUninstallerOperation.StartProcessAsync),
                 _ => throw new ArgumentOutOfRangeException(nameof(request)),
             };

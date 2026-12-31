@@ -10,9 +10,16 @@ public sealed class AppScanner(IUninstallRegistry registry, AppClassifier classi
         foreach (var key in registry.List())
         {
             ct.ThrowIfCancellationRequested();
-            if (registry.Read(key) is { } node && AppReader.Read(key, node) is { } app)
+            try
             {
-                result.Add(classifier.Classify(app));
+                if (registry.Read(key) is { } node && AppReader.Read(key, node) is { } app)
+                {
+                    result.Add(classifier.Classify(app));
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 읽을 수 없는 항목 하나 때문에 검사 전체를 멈추지 않는다.
             }
         }
 

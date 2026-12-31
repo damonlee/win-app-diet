@@ -37,9 +37,9 @@ public sealed class WindowsUninstallRegistry(IReadOnlyDictionary<Hive, RegistryR
             using var sub = root?.OpenSubKey(key.Name);
             return sub is null ? null : ReadNode(key.Name, sub);
         }
-        catch (Exception e) when (e is SecurityException or UnauthorizedAccessException)
+        catch (SecurityException e)
         {
-            return null;
+            throw new UnauthorizedAccessException(e.Message, e);
         }
     }
 
@@ -69,8 +69,17 @@ public sealed class WindowsUninstallRegistry(IReadOnlyDictionary<Hive, RegistryR
             }
         }
 
-        using var created = root.CreateSubKey(key.Name);
-        WriteNode(created, node);
+        try
+        {
+            using var created = root.CreateSubKey(key.Name);
+            WriteNode(created, node);
+        }
+        catch
+        {
+            // 반쯤 만든 키가 남으면 다시 복원할 수 없다.
+            root.DeleteSubKeyTree(key.Name, throwOnMissingSubKey: false);
+            throw;
+        }
     }
 
     private static void Validate(AppKey key)

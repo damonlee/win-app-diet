@@ -187,7 +187,8 @@ public sealed class MainViewModelTests
         var shown = Assert.Single(_dialogs.Requests);
         Assert.Equal([@"HKLM\A", @"D:\Games\Astro"], shown.Sections.SelectMany(s => s.Items));
         Assert.Equal([link], shown.Shortcuts);
-        Assert.Contains(link.Path, _service.Requests[0].ExcludedShortcuts);
+        Assert.Equal([link.Path], _service.Requests[0].Shortcuts);
+        Assert.Equal([@"D:\Games\Astro"], _service.Requests[0].Folders);
     }
 
     [Fact]

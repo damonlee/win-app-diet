@@ -3,7 +3,8 @@ using WinAppDiet.Core.Registry;
 namespace WinAppDiet.Core.Removal;
 
 /// <summary>파일이 이미 사라진 앱을 목록에서 지운다.</summary>
-public sealed class RemoveEntryOperation(RemovalServices services, IReadOnlySet<string> excludedShortcuts) : IRemovalOperation
+/// <param name="approvedShortcuts">확인 창에서 승인한 바로가기. 이 밖의 바로가기는 지우지 않는다.</param>
+public sealed class RemoveEntryOperation(RemovalServices services, IReadOnlySet<string> approvedShortcuts) : IRemovalOperation
 {
     public async Task<OperationResult> RunAsync(ScannedApp app, IOperationLog log, CancellationToken ct)
     {
@@ -26,7 +27,7 @@ public sealed class RemoveEntryOperation(RemovalServices services, IReadOnlySet<
     {
         foreach (var shortcut in services.Shortcuts.FindBroken(app.App, services.Registry.ReadAllApps()))
         {
-            if (excludedShortcuts.Contains(shortcut.Path))
+            if (!approvedShortcuts.Contains(shortcut.Path))
             {
                 continue;
             }

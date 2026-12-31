@@ -91,11 +91,14 @@ public sealed class RemovalFixture : IDisposable, IShortcutSource, IProcessInspe
         return Classifier.Classify(AppReader.Read(key, Registry.Nodes[key])!);
     }
 
+    /// <summary>사용자가 확인 창에서 excluded만 빼고 모두 승인한 것으로 본다.</summary>
     public Task<OperationResult> RemoveEntry(ScannedApp app, params string[] excluded) =>
-        new RemoveEntryOperation(Services, excluded.ToHashSet(StringComparer.OrdinalIgnoreCase)).RunAsync(app, Log, default);
+        new RemoveEntryOperation(Services, Set(Links.Select(l => l.Path).Except(excluded, StringComparer.OrdinalIgnoreCase))).RunAsync(app, Log, default);
 
     public Task<OperationResult> Force(ScannedApp app, bool entryOnly = false) =>
-        new ForceRemoveOperation(Services, entryOnly).RunAsync(app, Log, default);
+        new ForceRemoveOperation(Services, Set(entryOnly ? [] : [app.App.InstallLocation ?? ""]), entryOnly).RunAsync(app, Log, default);
+
+    public static HashSet<string> Set(IEnumerable<string> paths) => new(paths, StringComparer.OrdinalIgnoreCase);
 
     public bool Has(ScannedApp app) => Registry.Nodes.ContainsKey(app.App.Key);
 }

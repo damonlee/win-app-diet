@@ -63,9 +63,11 @@ public sealed class FakeFileSystem : IFileSystem
 public sealed class FakeRegistry : Registry.IUninstallRegistry
 {
     public Dictionary<AppKey, Registry.RegNode> Nodes { get; } = [];
+    public HashSet<AppKey> Unreadable { get; } = [];
 
-    public IReadOnlyList<AppKey> List() => [.. Nodes.Keys];
-    public Registry.RegNode? Read(AppKey key) => Nodes.GetValueOrDefault(key);
+    public IReadOnlyList<AppKey> List() => [.. Nodes.Keys, .. Unreadable];
+    public Registry.RegNode? Read(AppKey key) =>
+        Unreadable.Contains(key) ? throw new UnauthorizedAccessException() : Nodes.GetValueOrDefault(key);
     public void Delete(AppKey key) => Nodes.Remove(key);
 
     public void Create(AppKey key, Registry.RegNode node)

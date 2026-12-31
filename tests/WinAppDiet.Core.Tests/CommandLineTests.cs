@@ -55,4 +55,25 @@ public class CommandLineTests
     {
         Assert.Null(CommandLine.Parse(text, new FakeFileSystem()));
     }
+
+    [Theory]
+    [InlineData(@"C:\Program Files\A B\remove.vbs /S", @"C:\Program Files\A B\remove.vbs", "/S")]
+    [InlineData(@"C:\Program Files\A B\uninstall /S", @"C:\Program Files\A B\uninstall.exe", "/S")]
+    [InlineData("\"C:\\Program Files\\A B\\uninstall\" /S", @"C:\Program Files\A B\uninstall.exe", "/S")]
+    public void Finds_existing_uninstallers_without_a_usual_extension(string text, string exe, string args)
+    {
+        var fs = new FakeFileSystem().Add(@"C:\Program Files\A B\remove.vbs", @"C:\Program Files\A B\uninstall.exe");
+        Assert.Equal(new ParsedCommand(exe, args, null), CommandLine.Parse(text, fs));
+    }
+
+    [Fact]
+    public void A_folder_is_not_taken_for_the_uninstaller()
+    {
+        var fs = new FakeFileSystem().Add(@"C:\Foo 1.0 beta\remove.vbs", @"C:\Foo 1.0\x.txt");
+        Assert.Equal(@"C:\Foo 1.0 beta\remove.vbs", CommandLine.Parse(@"C:\Foo 1.0 beta\remove.vbs /S", fs)?.Executable);
+    }
+
+    [Fact]
+    public void An_ambiguous_path_is_not_guessed() =>
+        Assert.Null(CommandLine.Parse(@"C:\Program Files\A B\remove.vbs /S", new FakeFileSystem()));
 }

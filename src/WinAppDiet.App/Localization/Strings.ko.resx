@@ -276,6 +276,9 @@
   <data name="GuardResult_UsedByOtherApp" xml:space="preserve">
     <value>다른 앱과 함께 쓰는 폴더</value>
   </data>
+  <data name="GuardResult_UnreadableApp" xml:space="preserve">
+    <value>읽을 수 없는 앱 항목이 있음</value>
+  </data>
   <data name="GuardResult_ReparsePoint" xml:space="preserve">
     <value>링크된 폴더</value>
   </data>

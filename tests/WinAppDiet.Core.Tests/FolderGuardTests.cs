@@ -1,4 +1,5 @@
 using WinAppDiet.Core.Files;
+using WinAppDiet.Core.Registry;
 
 namespace WinAppDiet.Core.Tests;
 
@@ -73,5 +74,38 @@ public class FolderGuardTests
     {
         _fs.ReparsePoints.Add(link);
         Assert.Equal(GuardResult.ReparsePoint, Check(@"D:\Games\A"));
+    }
+
+    [Fact]
+    public void An_app_known_only_by_its_icon_is_protected()
+    {
+        var other = Make.App(null, "MsiExec.exe /X{11111111-1111-1111-1111-111111111111}", @"D:\Vendor\B\b.exe", "B");
+        Assert.Equal(GuardResult.UsedByOtherApp, new FolderGuard(_fs, []).Check(Make.App(@"D:\Vendor"), [other]));
+    }
+
+    [Fact]
+    public void An_entry_without_a_name_is_protected()
+    {
+        var registry = new FakeRegistry();
+        registry.Nodes[Make.Key("B")] = Make.Node(("InstallLocation", @"D:\Vendor\B"));
+        Assert.Equal(GuardResult.UsedByOtherApp, new FolderGuard(_fs, []).Check(Make.App(@"D:\Vendor"), registry.ReadAllApps()));
+    }
+
+    [Fact]
+    public void An_unreadable_entry_blocks_folder_removal()
+    {
+        var registry = new FakeRegistry();
+        registry.Unreadable.Add(Make.Key("B"));
+        Assert.Equal(GuardResult.UnreadableApp, new FolderGuard(_fs, []).Check(Make.App(@"D:\Vendor"), registry.ReadAllApps()));
+    }
+
+    [Fact]
+    public void The_downloads_folder_is_found_where_windows_keeps_it()
+    {
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders");
+        var expected = key?.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        Assert.Equal(expected.TrimEnd('\\'), KnownFolders.Downloads()?.TrimEnd('\\'), ignoreCase: true);
+        Assert.Contains(KnownFolders.Downloads(), FolderGuard.SystemFolders());
     }
 }

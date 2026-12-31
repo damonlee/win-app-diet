@@ -64,6 +64,7 @@ public interface IUninstallRegistry
     IReadOnlyList<AppKey> List();
 
     /// <summary>키가 없으면 null. 환경 변수는 풀지 않는다.</summary>
+    /// <exception cref="UnauthorizedAccessException">키가 있지만 읽을 수 없다.</exception>
     RegNode? Read(AppKey key);
 
     void Delete(AppKey key);

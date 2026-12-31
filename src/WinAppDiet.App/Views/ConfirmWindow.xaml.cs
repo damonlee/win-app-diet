@@ -22,7 +22,7 @@ public partial class ConfirmWindow : FluentWindow
     }
 
     public ConfirmResult Result =>
-        new(_choices.Where(c => !c.IsIncluded).Select(c => c.Path).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        new(_choices.Where(c => c.IsIncluded).Select(c => c.Path).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
     private void OnProceed(object sender, RoutedEventArgs e) => DialogResult = true;
 
