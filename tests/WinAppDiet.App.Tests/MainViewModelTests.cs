@@ -364,6 +364,19 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task Sorts_by_whether_the_folder_can_be_opened()
+    {
+        _service.Scan = new ScanResult([AppAt("A", null), AppAt("B", @"D:\B"), AppAt("C", null), AppAt("D", @"D:\D")], []);
+        await Scanned(AppTab.All);
+
+        _vm.SortBy(AppSort.CanOpenFolder);
+        Assert.Equal(["B", "D", "A", "C"], Names);
+
+        _vm.SortBy(AppSort.CanOpenFolder);
+        Assert.Equal(["A", "C", "B", "D"], Names);
+    }
+
+    [Fact]
     public async Task Sorting_survives_a_search_a_tab_change_and_a_rescan()
     {
         _service.Scan = new ScanResult([AppAt("A", @"D:\2"), AppAt("B", @"D:\1")], []);

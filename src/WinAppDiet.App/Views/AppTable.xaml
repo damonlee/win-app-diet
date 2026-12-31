@@ -50,10 +50,10 @@
                                     Binding="{Binding Finding, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
                 <DataGridTextColumn Header="{loc:Loc Column_Status}" Width="1.5*" MinWidth="96"
                                     Binding="{Binding Status, Mode=OneWay}" ElementStyle="{StaticResource StatusText}" />
-                <DataGridTemplateColumn Width="56" CanUserResize="False">
+                <DataGridTemplateColumn Header="{loc:Loc Column_Folder}" SortMemberPath="CanOpenFolder" Width="88" CanUserResize="False">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="4"
+                            <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="4" HorizontalAlignment="Left"
                                        Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                        CommandParameter="{Binding}" Visibility="{Binding CanOpenFolder, Converter={StaticResource Show}}"
                                        ToolTip="{loc:Loc Action_OpenFolder}" AutomationProperties.Name="{loc:Loc Action_OpenFolder}" />

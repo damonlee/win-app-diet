@@ -84,6 +84,9 @@
   <data name="Column_Location" xml:space="preserve">
     <value>Install location</value>
   </data>
+  <data name="Column_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
   <data name="Location_Guessed" xml:space="preserve">
     <value>Guess: {0}</value>
   </data>

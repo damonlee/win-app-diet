@@ -84,6 +84,9 @@
   <data name="Column_Location" xml:space="preserve">
     <value>설치 경로</value>
   </data>
+  <data name="Column_Folder" xml:space="preserve">
+    <value>폴더</value>
+  </data>
   <data name="Location_Guessed" xml:space="preserve">
     <value>추정: {0}</value>
   </data>

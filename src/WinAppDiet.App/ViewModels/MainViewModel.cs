@@ -12,7 +12,7 @@ using WinAppDiet.Core.Removal;
 namespace WinAppDiet.App.ViewModels;
 
 /// <summary>목록을 정렬할 열. 이름은 표의 열이 가리키는 행 속성과 같다.</summary>
-public enum AppSort { Name, Location, Finding, Status }
+public enum AppSort { Name, Location, Finding, Status, CanOpenFolder }
 
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -422,6 +422,8 @@ public sealed partial class MainViewModel : ObservableObject
             AppSort.Location => r => r.Location.Replace('/', '\\').TrimEnd('\\'),
             AppSort.Finding => r => r.Finding,
             AppSort.Status => r => r.Status,
+            // 처음 누르면 폴더를 열 수 있는 앱이 위로 온다.
+            AppSort.CanOpenFolder => r => r.CanOpenFolder ? "1" : "2",
             _ => r => r.Name,
         };
         var filledFirst = rows.OrderBy(r => value(r).Length == 0);
