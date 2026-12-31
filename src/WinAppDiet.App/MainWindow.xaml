@@ -28,7 +28,7 @@
             <RowDefinition x:Name="PanelRow" Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Title="win-app-diet">
+        <ui:TitleBar x:Name="Caption" Title="win-app-diet">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="/Assets/app.ico" Width="16" Height="16" />
             </ui:TitleBar.Icon>

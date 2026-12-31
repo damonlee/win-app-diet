@@ -57,7 +57,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         Splitter.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnSplitterDragCompleted(object sender, DragCompletedEventArgs e)
+	private void ListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+	{
+
+	}
+
+	private void OnSplitterDragCompleted(object sender, DragCompletedEventArgs e)
     {
         _settings.PanelHeight = PanelRow.ActualHeight;
         _saveSettings(_settings);

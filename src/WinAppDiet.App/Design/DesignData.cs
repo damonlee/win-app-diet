@@ -7,7 +7,6 @@ using WinAppDiet.Core;
 using WinAppDiet.Core.Files;
 using WinAppDiet.Core.Registry;
 using WinAppDiet.Core.Removal;
-using WinAppDiet.Core.Scanning;
 
 namespace WinAppDiet.App.Design;
 
@@ -32,7 +31,7 @@ public static class DesignData
     private static MainViewModel CreateMain()
     {
         Localizer.Instance.SetLanguage(AppLanguage.Auto, CultureInfo.CurrentUICulture);
-        var model = new MainViewModel(new Service(), new Dialogs(), Localizer.Instance, new AppSettings(), _ => { }, _ => { });
+        var model = new MainViewModel(new SampleAppService(TimeSpan.Zero), new Dialogs(), Localizer.Instance, new AppSettings(), _ => { }, _ => { });
         model.ScanCommand.Execute(null);
         model.Rows[0].IsSelected = true;
         LogEntry[] log =
@@ -52,33 +51,6 @@ public static class DesignData
     }
 
     private static AppKey Key(string name) => new(Hive.LocalMachine64, name);
-
-    private static ScannedApp App(string name, string? location, Verdict verdict, Reason reason) =>
-        new(new InstalledApp(Key(name), name, location, null, null, ""), verdict, reason);
-
-    private sealed class Service : IAppService
-    {
-        public string LogFolder => "";
-
-        public Task<ScanResult> ScanAsync(CancellationToken ct) => Task.FromResult(new ScanResult(
-            [
-                App("Old Game", @"D:\Games\Old Game", Verdict.MissingFiles, Reason.FolderAndUninstallerMissing),
-                App("Old Tool", @"D:\Tools\Old Tool", Verdict.MissingFiles, Reason.FolderAndUninstallerMissing),
-                App("Broken App", @"C:\Program Files\Broken App", Verdict.Broken, Reason.UninstallerMissing),
-                App("Editor", null, Verdict.Normal, Reason.None) with { GuessedFolder = @"C:\Program Files\Editor" },
-            ],
-            [new UnlistedFolder(@"C:\Program Files\Leftover", @"C:\Program Files\Leftover\a.exe")]));
-
-        public Task<RemovalPlan> PlanAsync(RemovalKind kind, IReadOnlyList<ScannedApp> apps) => Task.FromResult(new RemovalPlan([], [], [], []));
-
-        public Task RunAsync(RemovalRequest request, Action<AppKey, OperationResult?> progress, Action<LogEntry> log, CancellationToken stop) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<BackupInfo>> ListBackupsAsync() => Task.FromResult(Backups);
-
-        public Task RestoreAsync(BackupInfo backup, Action<LogEntry> log) => Task.CompletedTask;
-
-        public Task<string?> ReadRegistryTextAsync(AppKey key) => Task.FromResult<string?>(null);
-    }
 
     private sealed class Dialogs : IDialogs
     {

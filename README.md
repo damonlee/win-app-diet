@@ -50,6 +50,7 @@ Windows에 남은 앱 찌꺼기를 찾아 정리하는 도구입니다. 화면�
 ```powershell
 dotnet test WinAppDiet.slnx
 dotnet run --project src/WinAppDiet.App
+dotnet run --project src/WinAppDiet.App -- --sample   # 가짜 앱 목록으로 실행(Debug 전용, 실제 앱은 건드리지 않음)
 ```
 
 .NET 설치 없이 실행되는 배포 폴더 만들기(exe와 DLL을 함께 두어야 합니다):
