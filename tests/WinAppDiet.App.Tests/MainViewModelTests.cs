@@ -16,6 +16,8 @@ public sealed class MainViewModelTests
     private readonly FakeService _service = new();
     private readonly FakeDialogs _dialogs = new();
     private readonly Localizer _text = new();
+    private readonly List<AppTheme> _themes = [];
+    private readonly List<AppSettings> _saved = [];
     private readonly MainViewModel _vm;
 
     public MainViewModelTests()
@@ -30,7 +32,7 @@ public sealed class MainViewModelTests
             App("Steam", Verdict.Normal, Reason.None),
             App("Usb", Verdict.Unknown, Reason.DriveUnavailable),
         ], [new UnlistedFolder(@"C:\Program Files\Disk", @"C:\Program Files\Disk\d.exe")]);
-        _vm = new MainViewModel(_service, _dialogs, _text, new AppSettings(), _ => { });
+        _vm = new MainViewModel(_service, _dialogs, _text, new AppSettings(), _saved.Add, _themes.Add);
     }
 
     private static ScannedApp App(string name, Verdict verdict, Reason reason) =>
@@ -52,6 +54,7 @@ public sealed class MainViewModelTests
     {
         await Scanned();
         Assert.Equal(["Astro", "CarX"], Names);
+        Assert.DoesNotContain(_vm.Rows, r => r.CanOpenFolder);
         Assert.DoesNotContain(_vm.Rows, r => r.IsSelected);
         Assert.False(_vm.PrimaryActionCommand.CanExecute(null));
     }
@@ -116,6 +119,7 @@ public sealed class MainViewModelTests
     {
         await Scanned(AppTab.Unlisted);
         Assert.False(_vm.HasPrimaryAction);
+        Assert.True(_vm.Rows[0].CanOpenFolder);
         _vm.OpenFolderCommand.Execute(_vm.Rows[0]);
         Assert.Equal([@"C:\Program Files\Disk"], _dialogs.Opened);
     }
@@ -278,6 +282,15 @@ public sealed class MainViewModelTests
         _vm.FocusedRow = Row("Astro");
         await Task.Yield();
         Assert.Equal("REG Astro", _vm.Panel.RegistryText);
+    }
+
+    [Fact]
+    public void Switching_theme_applies_and_saves_it()
+    {
+        Assert.Equal(AppTheme.Dark, _vm.Theme);
+        _vm.Theme = AppTheme.Light;
+        Assert.Equal([AppTheme.Light], _themes);
+        Assert.Equal(AppTheme.Light, Assert.Single(_saved).Theme);
     }
 
     [Fact]

@@ -3,11 +3,15 @@ using WinAppDiet.App.Localization;
 
 namespace WinAppDiet.App.Settings;
 
+public enum AppTheme { Auto, Light, Dark }
+
 public sealed class AppSettings
 {
     private const double DefaultPanelHeight = 240, MinPanelHeight = 100, MaxPanelHeight = 2000;
 
     public AppLanguage Language { get; set; } = AppLanguage.Auto;
+
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
 
     public double PanelHeight { get; set; } = DefaultPanelHeight;
 
@@ -19,6 +23,11 @@ public sealed class AppSettings
             if (!Enum.IsDefined(settings.Language))
             {
                 settings.Language = AppLanguage.Auto;
+            }
+
+            if (!Enum.IsDefined(settings.Theme))
+            {
+                settings.Theme = AppTheme.Dark;
             }
 
             if (settings.PanelHeight is not (>= MinPanelHeight and <= MaxPanelHeight))

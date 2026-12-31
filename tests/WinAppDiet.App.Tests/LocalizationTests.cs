@@ -98,16 +98,16 @@ public sealed class AppSettingsTests : IDisposable
     [Fact]
     public void Round_trips()
     {
-        new AppSettings { Language = AppLanguage.Korean, PanelHeight = 300 }.Save(FilePath);
+        new AppSettings { Language = AppLanguage.Korean, PanelHeight = 300, Theme = AppTheme.Light }.Save(FilePath);
         var loaded = AppSettings.Load(FilePath);
-        Assert.Equal((AppLanguage.Korean, 300), (loaded.Language, loaded.PanelHeight));
+        Assert.Equal((AppLanguage.Korean, 300, AppTheme.Light), (loaded.Language, loaded.PanelHeight, loaded.Theme));
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("{broken")]
     [InlineData("null")]
-    [InlineData("{\"PanelHeight\":-5,\"Language\":99}")]
+    [InlineData("{\"PanelHeight\":-5,\"Language\":99,\"Theme\":99}")]
     public void Falls_back_to_defaults(string? content)
     {
         if (content is not null)
@@ -117,6 +117,6 @@ public sealed class AppSettingsTests : IDisposable
         }
 
         var loaded = AppSettings.Load(FilePath);
-        Assert.Equal((AppLanguage.Auto, 240), (loaded.Language, loaded.PanelHeight));
+        Assert.Equal((AppLanguage.Auto, 240, AppTheme.Dark), (loaded.Language, loaded.PanelHeight, loaded.Theme));
     }
 }

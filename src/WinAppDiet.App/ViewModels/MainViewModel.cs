@@ -18,6 +18,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Localizer _text;
     private readonly AppSettings _settings;
     private readonly Action<AppSettings> _saveSettings;
+    private readonly Action<AppTheme> _applyTheme;
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private List<AppRowViewModel> _apps = [], _unlisted = [];
     private CancellationTokenSource? _stop;
@@ -52,9 +53,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private int _progressTotal;
 
-    public MainViewModel(IAppService service, IDialogs dialogs, Localizer text, AppSettings settings, Action<AppSettings> saveSettings)
+    public MainViewModel(
+        IAppService service, IDialogs dialogs, Localizer text,
+        AppSettings settings, Action<AppSettings> saveSettings, Action<AppTheme> applyTheme)
     {
-        (_service, _dialogs, _text, _settings, _saveSettings) = (service, dialogs, text, settings, saveSettings);
+        (_service, _dialogs, _text) = (service, dialogs, text);
+        (_settings, _saveSettings, _applyTheme) = (settings, saveSettings, applyTheme);
         Tabs = [.. Enum.GetValues<AppTab>().Select(t => new AppTabViewModel(t, text))];
         _selectedTab = Tabs[0];
         Panel = new LogPanelViewModel(dialogs, service.LogFolder);
@@ -64,8 +68,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     public LogPanelViewModel Panel { get; }
 
-    public IReadOnlyList<AppLanguage> Languages { get; } = Enum.GetValues<AppLanguage>();
-
     public AppLanguage Language
     {
         get => _settings.Language;
@@ -73,7 +75,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _settings.Language = value;
             _saveSettings(_settings);
-            _text.SetLanguage(value, CultureInfo.InstalledUICulture);
+            _text.SetLanguage(value, CultureInfo.CurrentUICulture);
             Message = "";
             OnPropertyChanged();
             OnPropertyChanged(nameof(PrimaryActionText));
@@ -87,6 +89,18 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 row.Refresh();
             }
+        }
+    }
+
+    public AppTheme Theme
+    {
+        get => _settings.Theme;
+        set
+        {
+            _settings.Theme = value;
+            _saveSettings(_settings);
+            _applyTheme(value);
+            OnPropertyChanged();
         }
     }
 

@@ -117,6 +117,18 @@
   <data name="Unlisted_Candidate" xml:space="preserve">
     <value>후보: 연결된 앱 항목 없음</value>
   </data>
+  <data name="Theme_Label" xml:space="preserve">
+    <value>테마</value>
+  </data>
+  <data name="Theme_Auto" xml:space="preserve">
+    <value>Windows 테마</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>라이트</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>다크</value>
+  </data>
   <data name="Language_Label" xml:space="preserve">
     <value>언어</value>
   </data>

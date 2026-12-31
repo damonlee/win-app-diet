@@ -1,0 +1,65 @@
+<UserControl x:Class="WinAppDiet.App.Views.AppTable"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:loc="clr-namespace:WinAppDiet.App.Localization">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="AlignedHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+            <Setter Property="Padding" Value="0,8" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="StatusText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <ui:DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding FocusedRow}"
+                     AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                     CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
+                     HeadersVisibility="Column" ColumnHeaderStyle="{StaticResource AlignedHeader}" EnableRowVirtualization="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     PreviewKeyDown="OnPreviewKeyDown">
+            <ui:DataGrid.Columns>
+                <DataGridTemplateColumn Width="48" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelect}"
+                                      AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{loc:Loc Column_Name}" Width="2*" MinWidth="120"
+                                    Binding="{Binding Name, Mode=OneTime}" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Loc Column_Location}" Width="3*" MinWidth="120"
+                                    Binding="{Binding Location, Mode=OneTime}" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Loc Column_Reason}" Width="2*" MinWidth="120"
+                                    Binding="{Binding Finding, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="{loc:Loc Column_Status}" Width="1.5*" MinWidth="96"
+                                    Binding="{Binding Status, Mode=OneWay}" ElementStyle="{StaticResource StatusText}" />
+                <DataGridTemplateColumn Width="56" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent" Padding="4"
+                                       Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                       CommandParameter="{Binding}" Visibility="{Binding CanOpenFolder, Converter={StaticResource Show}}"
+                                       ToolTip="{loc:Loc Action_OpenFolder}" AutomationProperties.Name="{loc:Loc Action_OpenFolder}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
+        <TextBlock Text="{loc:Loc List_Empty}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Visibility="{Binding IsEmpty, Converter={StaticResource Show}}" />
+    </Grid>
+</UserControl>

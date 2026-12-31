@@ -7,8 +7,10 @@ public enum LogKind { App, Check, Backup, Read, Delete, Verify, Run, Restore, Er
 
 public sealed record LogEntry(DateTime Time, LogKind Kind, string Detail, bool Failed = false)
 {
-    public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-        $"[{Time:HH:mm:ss}] {Kind.ToString().ToUpperInvariant(),-7} {Detail}{(Failed ? " ... FAILED" : "")}");
+    /// <summary>시각을 뺀 내용.</summary>
+    public string Text => $"{Kind.ToString().ToUpperInvariant(),-7} {Detail}{(Failed ? " ... FAILED" : "")}";
+
+    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"[{Time:HH:mm:ss}] {Text}");
 }
 
 public interface IOperationLog

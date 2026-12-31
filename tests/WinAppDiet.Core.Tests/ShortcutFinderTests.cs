@@ -6,7 +6,13 @@ public class ShortcutFinderTests
 {
     private sealed class Source(params Shortcut[] items) : IShortcutSource
     {
-        public IReadOnlyList<Shortcut> List() => items;
+        public int Reads { get; private set; }
+
+        public IReadOnlyList<Shortcut> List()
+        {
+            Reads++;
+            return items;
+        }
     }
 
     private readonly FakeFileSystem _fs = new();
@@ -51,6 +57,17 @@ public class ShortcutFinderTests
         Assert.Empty(Find(null, @"D:\Games\A\game.exe"));
         Assert.Empty(Find(@"D:\", @"D:\Games\A\game.exe"));
         Assert.Empty(Find(@"D:\Games\A", @"D:\Games\A\game.exe", Make.App(@"D:\Games\A", name: "B")));
+    }
+
+    [Fact]
+    public void Reads_the_shortcuts_once_for_many_apps()
+    {
+        var source = new Source(new Shortcut(@"C:\Menu\A.lnk", @"D:\Games\1\a.exe", false));
+        var finder = new ShortcutFinder(new CachedShortcutSource(source), _fs, new FolderGuard(_fs, []));
+        var apps = Enumerable.Range(0, 30).Select(i => Make.App($@"D:\Games\{i}", name: $"{i}")).ToList();
+
+        Assert.Single(apps.SelectMany(a => finder.FindBroken(a, apps)));
+        Assert.Equal(1, source.Reads);
     }
 
     [Fact]

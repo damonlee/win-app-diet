@@ -34,6 +34,9 @@ public sealed class AppRowViewModel : ObservableObject
 
     public string Location { get; }
 
+    /// <summary>열어 볼 폴더가 있을 때만 버튼을 보여 준다.</summary>
+    public bool CanOpenFolder => Location.Length > 0 && App?.Verdict != Verdict.MissingFiles;
+
     public OperationResult? Result { get; private set; }
 
     public bool IsRemoved => Result?.Outcome == Outcome.Removed;

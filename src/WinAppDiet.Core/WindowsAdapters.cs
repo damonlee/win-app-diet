@@ -13,6 +13,9 @@ public sealed class WindowsAdapters
     public ShortcutFinder Shortcuts { get; }
     public LocalPrivilegedActions Local { get; }
 
+    /// <summary>여러 앱을 한 번에 처리할 때 쓴다. 실제로 지우기 직전에는 Local이 다시 읽어 확인한다.</summary>
+    public ShortcutFinder CreateBatchShortcutFinder() => new(new CachedShortcutSource(new WindowsShortcutSource()), Files, Guard);
+
     public WindowsAdapters()
     {
         Guard = new FolderGuard(Files, FolderGuard.SystemFolders());
