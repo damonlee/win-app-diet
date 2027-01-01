@@ -45,7 +45,7 @@ public static partial class CommandLine
                 : (command[..space], command[(space + 1)..].Trim());
         }
 
-        var end = ends.Find(e => fs.GetState(command[..e]) == PathState.Exists);
+        var end = ends.Find(e => FileExists(command[..e], fs));
         end = end == 0 ? ends[0] : end;
         return (command[..end], command[end..].Trim());
     }
@@ -64,7 +64,7 @@ public static partial class CommandLine
         return ("", "");
     }
 
-    /// <summary>Windows처럼 확장자 없는 이름에는 .exe를 붙여 찾는다. 폴더 이름을 파일로 착각하지 않도록 확장자 없는 경로 자체는 받지 않는다.</summary>
+    /// <summary>Windows처럼 확장자 없는 이름에는 .exe를 붙여 찾는다. 확장자 없는 경로 자체는 받지 않는다.</summary>
     private static string? FindFile(string path, IFileSystem fs)
     {
         if (!Path.IsPathFullyQualified(path))
@@ -72,10 +72,12 @@ public static partial class CommandLine
             return null;
         }
 
-        return Path.HasExtension(path) && fs.GetState(path) == PathState.Exists ? path
-            : fs.GetState(path + ".exe") == PathState.Exists ? path + ".exe"
+        return Path.HasExtension(path) && FileExists(path, fs) ? path
+            : FileExists(path + ".exe", fs) ? path + ".exe"
             : null;
     }
+
+    private static bool FileExists(string path, IFileSystem fs) => fs.GetState(path) == PathState.Exists && !fs.IsDirectory(path);
 
     [GeneratedRegex(@"\.(exe|cmd|bat)(?=\s|$)", RegexOptions.IgnoreCase)]
     private static partial Regex ExecutableEnd();

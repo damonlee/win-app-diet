@@ -7,6 +7,8 @@ public class FolderGuardTests
 {
     private static readonly string Profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private static readonly string Windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private static readonly string OtherProfile = Path.Combine(Path.GetDirectoryName(Profile)!, "win-app-diet-other-user");
+    private static readonly string Public = Path.Combine(Path.GetDirectoryName(Profile)!, "Public");
     private readonly FakeFileSystem _fs = new();
 
     private GuardResult Check(string? location, params InstalledApp[] others)
@@ -45,11 +47,28 @@ public class FolderGuardTests
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
         Windows, Path.Combine(Windows, "System32", "X"), @"%windir%\Temp\X",
+        OtherProfile, Path.Combine(OtherProfile, "Documents"), Public,
     };
 
     [Theory]
     [MemberData(nameof(ProtectedPaths))]
     public void Protects_system_folders(string location) => Assert.Equal(GuardResult.ProtectedFolder, Check(location));
+
+    [Fact]
+    public void Allows_app_folders_in_the_own_and_the_public_profile()
+    {
+        Assert.Equal(GuardResult.Allowed, Check(Path.Combine(Profile, "Games", "A")));
+        Assert.Equal(GuardResult.Allowed, Check(Path.Combine(Public, "Games", "A")));
+    }
+
+    /// <summary>SUBST 드라이브는 링크로 표시되지 않고, 경로를 풀어야만 실제 폴더가 나온다.</summary>
+    [Fact]
+    public void Rejects_a_folder_on_a_substituted_drive()
+    {
+        _fs.Links["Z:"] = @"D:\Shared";
+        Assert.Equal(GuardResult.ReparsePoint, Check(@"Z:\Suite"));
+        Assert.Equal(GuardResult.ReparsePoint, Check(@"Z:\Suite", Make.App(@"D:\Shared\Suite", name: "B")));
+    }
 
     [Theory]
     [InlineData(@"d:\games\a\")]

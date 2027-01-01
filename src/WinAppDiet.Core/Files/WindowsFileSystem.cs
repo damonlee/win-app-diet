@@ -17,8 +17,9 @@ public sealed unsafe partial class WindowsFileSystem : IFileSystem
             return PathState.Missing;
         }
 
-        var isUnc = path.StartsWith(@"\\", StringComparison.Ordinal);
-        if (!isUnc && !new DriveInfo(path[..1]).IsReady)
+        // 전체 경로라도 \\server, //server, \??\C:처럼 드라이브 문자로 시작하지 않을 수 있다.
+        var hasDrive = path[1] == ':';
+        if (hasDrive && !new DriveInfo(path[..1]).IsReady)
         {
             return PathState.DriveUnavailable;
         }
@@ -39,7 +40,7 @@ public sealed unsafe partial class WindowsFileSystem : IFileSystem
         catch (Exception e) when (e is IOException or ArgumentException or NotSupportedException)
         {
             var error = e is IOException ? e.HResult & 0xFFFF : InvalidName;
-            return StateOf(error, isUnc || DriveBus.IsExternal(path[0]));
+            return StateOf(error, !hasDrive || DriveBus.IsExternal(path[0]));
         }
     }
 
@@ -48,6 +49,8 @@ public sealed unsafe partial class WindowsFileSystem : IFileSystem
         isExternal ? PathState.MissingOnExternalDrive
         : error is FileNotFound or PathNotFound or InvalidName ? PathState.Missing
         : PathState.DiskError;
+
+    public bool IsDirectory(string path) => Directory.Exists(path);
 
     public string? FindCommand(string fileName)
     {
@@ -81,8 +84,21 @@ public sealed unsafe partial class WindowsFileSystem : IFileSystem
             }).FirstOrDefault()
             : null;
 
-    public bool IsReparsePoint(string path) =>
-        new DirectoryInfo(path) is { Exists: true } d && d.Attributes.HasFlag(FileAttributes.ReparsePoint);
+    public bool IsReparsePoint(string path)
+    {
+        try
+        {
+            return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
 
     public string ResolveLinks(string path)
     {

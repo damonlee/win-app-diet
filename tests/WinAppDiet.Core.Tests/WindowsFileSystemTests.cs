@@ -33,6 +33,21 @@ public sealed class WindowsFileSystemTests : IDisposable
         Assert.Equal(PathState.DriveUnavailable, _fs.GetState($@"{free}:\Games\A"));
     }
 
+    [Theory]
+    [InlineData("//localhost/win-app-diet-no-share/a")]
+    [InlineData(@"\\localhost\win-app-diet-no-share\a")]
+    [InlineData(@"\??\C:\win-app-diet-none\a")]
+    public void A_path_without_a_drive_letter_is_never_taken_for_missing(string path) =>
+        Assert.Equal(PathState.MissingOnExternalDrive, _fs.GetState(path));
+
+    [Fact]
+    public void A_path_that_cannot_be_read_counts_as_a_link()
+    {
+        Assert.True(_fs.IsReparsePoint(Path.Combine(_root, "?bad?")));
+        Assert.False(_fs.IsReparsePoint(_root));
+        Assert.False(_fs.IsReparsePoint(Path.Combine(_root, "none", "x")));
+    }
+
     [Fact]
     public void Finds_commands_on_path()
     {

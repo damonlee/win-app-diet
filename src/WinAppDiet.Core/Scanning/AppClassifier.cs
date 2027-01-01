@@ -26,14 +26,16 @@ public sealed class AppClassifier(IFileSystem fs, IMsiCatalog msi, AttemptStore 
 
         if (command?.MsiProductCode is { } code)
         {
-            return msi.IsRegistered(code) ? NormalUnlessTried(app) : (Verdict.Broken, Reason.MsiNotRegistered);
+            return msi.IsRegistered(code) ? NormalUnlessTried(app)
+                : folder == PathState.MissingOnExternalDrive ? (Verdict.Unknown, Reason.MissingOnExternalDrive)
+                : (Verdict.Broken, Reason.MsiNotRegistered);
         }
 
         if (!hasCommand)
         {
             return folder switch
             {
-                PathState.Missing => (Verdict.MissingFiles, Reason.FolderAndUninstallerMissing),
+                PathState.Missing => MissingUnlessIconExists(app, Reason.NoUninstallCommand),
                 PathState.MissingOnExternalDrive => (Verdict.Unknown, Reason.MissingOnExternalDrive),
                 _ => (Verdict.Broken, Reason.NoUninstallCommand),
             };
@@ -57,7 +59,7 @@ public sealed class AppClassifier(IFileSystem fs, IMsiCatalog msi, AttemptStore 
             return (Verdict.Unknown, uninstallerReason);
         }
 
-        if (uninstaller == PathState.Exists)
+        if (uninstaller == PathState.Exists && !fs.IsDirectory(command.Executable))
         {
             return NormalUnlessTried(app);
         }
@@ -73,10 +75,19 @@ public sealed class AppClassifier(IFileSystem fs, IMsiCatalog msi, AttemptStore 
             return (Verdict.Unknown, parentReason);
         }
 
-        var iconExists = app.DisplayIcon is { } icon && fs.GetState(icon) == PathState.Exists;
-        return folder == PathState.Missing && !iconExists
-            ? (Verdict.MissingFiles, Reason.FolderAndUninstallerMissing)
+        return folder == PathState.Missing
+            ? MissingUnlessIconExists(app, Reason.UninstallerMissing)
             : (Verdict.Broken, Reason.UninstallerMissing);
+    }
+
+    /// <summary>폴더와 제거 프로그램이 없어도 아이콘 파일이 있거나 확인할 수 없으면 "파일 없음"으로 단정하지 않는다.</summary>
+    private (Verdict, Reason) MissingUnlessIconExists(InstalledApp app, Reason brokenReason)
+    {
+        PathState? icon = app.DisplayIcon is { } path ? fs.GetState(path) : null;
+        return Inaccessible(icon) is { } reason ? (Verdict.Unknown, reason)
+            : icon == PathState.MissingOnExternalDrive ? (Verdict.Unknown, Reason.MissingOnExternalDrive)
+            : icon == PathState.Exists ? (Verdict.Broken, brokenReason)
+            : (Verdict.MissingFiles, Reason.FolderAndUninstallerMissing);
     }
 
     private (Verdict, Reason) NormalUnlessTried(InstalledApp app) =>

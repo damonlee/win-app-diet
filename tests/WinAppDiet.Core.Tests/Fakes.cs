@@ -46,6 +46,10 @@ public sealed class FakeFileSystem : IFileSystem
             : PathState.Missing;
     }
 
+    /// <summary>아래에 다른 항목이 있으면 폴더로 본다.</summary>
+    public bool IsDirectory(string path) =>
+        _existing.Any(p => p.StartsWith(path.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+
     public string? FindCommand(string fileName) => Commands.GetValueOrDefault(fileName);
 
     public IReadOnlyList<string> GetDirectories(string path) =>

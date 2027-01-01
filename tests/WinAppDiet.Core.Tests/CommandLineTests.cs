@@ -74,6 +74,20 @@ public class CommandLineTests
     }
 
     [Fact]
+    public void A_folder_with_a_dot_is_not_taken_for_a_missing_uninstaller()
+    {
+        var fs = new FakeFileSystem().Add(@"C:\Foo 1.0\x.txt");
+        Assert.Null(CommandLine.Parse(@"C:\Foo 1.0 beta\remove.vbs /S", fs));
+    }
+
+    [Fact]
+    public void A_folder_named_like_a_program_is_skipped()
+    {
+        var fs = new FakeFileSystem().Add(@"C:\my.exe\x.txt", @"C:\my.exe files\un.exe");
+        Assert.Equal(@"C:\my.exe files\un.exe", CommandLine.Parse(@"C:\my.exe files\un.exe /S", fs)?.Executable);
+    }
+
+    [Fact]
     public void An_ambiguous_path_is_not_guessed() =>
         Assert.Null(CommandLine.Parse(@"C:\Program Files\A B\remove.vbs /S", new FakeFileSystem()));
 }

@@ -47,6 +47,39 @@ public sealed class AppClassifierTests : IDisposable
         Check(Verdict.Broken, Reason.UninstallerMissing, Make.App(null, @"C:\Whale\App\4.29\whale.exe --uninstall", @"C:\Whale\App\icon.ico"));
     }
 
+    [Theory]
+    [InlineData(PathState.DriveUnavailable, Reason.DriveUnavailable)]
+    [InlineData(PathState.MissingOnExternalDrive, Reason.MissingOnExternalDrive)]
+    [InlineData(PathState.AccessDenied, Reason.AccessDenied)]
+    [InlineData(PathState.DiskError, Reason.DiskError)]
+    public void An_icon_that_cannot_be_checked_is_not_taken_for_missing(PathState icon, Reason reason)
+    {
+        _fs.States[@"E:\App\app.ico"] = icon;
+        Check(Verdict.Unknown, reason, Make.App(null, @"C:\App\1.0\un.exe", @"E:\App\app.ico"));
+        Check(Verdict.Unknown, reason, Make.App(@"C:\App\1.0", null, @"E:\App\app.ico"));
+    }
+
+    [Fact]
+    public void No_command_and_folder_gone_but_icon_exists()
+    {
+        _fs.Add(@"D:\Games\Real\game.exe");
+        Check(Verdict.Broken, Reason.NoUninstallCommand, Make.App(@"D:\Games\?bad", null, @"D:\Games\Real\game.exe"));
+    }
+
+    [Fact]
+    public void Unregistered_msi_on_an_external_drive()
+    {
+        _fs.States[@"F:\"] = PathState.MissingOnExternalDrive;
+        Check(Verdict.Unknown, Reason.MissingOnExternalDrive, Make.App(@"F:\Games\A", "MsiExec.exe /X" + Code));
+    }
+
+    [Fact]
+    public void A_folder_is_not_a_working_uninstaller()
+    {
+        _fs.Add(@"D:\Games\A 1.0\game.exe");
+        Check(Verdict.Broken, Reason.UninstallerMissing, Make.App(null, "\"D:\\Games\\A 1.0\""));
+    }
+
     [Fact]
     public void No_command_but_folder_exists()
     {

@@ -9,6 +9,7 @@ public enum GuardResult { Allowed, NotSpecified, InvalidPath, ProtectedFolder, U
 public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> protectedFolders)
 {
     private readonly string? _windows = PathRules.Normalize(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+    private readonly string? _profile = PathRules.Normalize(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
     private readonly string[] _protected = [.. protectedFolders.Select(PathRules.Normalize).OfType<string>()];
 
     private Snapshot? _last;
@@ -41,6 +42,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
 
         if (folder.Length == 3
             || (_windows is not null && PathRules.IsSameOrInside(folder, _windows))
+            || IsInAnotherProfile(folder)
             || _protected.Any(p => PathRules.IsSameOrInside(p, folder)))
         {
             return GuardResult.ProtectedFolder;
@@ -51,9 +53,17 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             return GuardResult.UnreadableApp;
         }
 
-        if (PathsOf(allApps).Any(p => p.Key != target.Key && PathRules.Overlaps(folder, p.Path)))
+        var known = Resolve(allApps);
+        if (known.Paths.Any(p => p.Key != target.Key && PathRules.Overlaps(folder, p.Path)))
         {
             return GuardResult.UsedByOtherApp;
+        }
+
+        // SUBST 드라이브는 링크로 표시되지 않으므로 실제 경로와 비교해야 알 수 있다.
+        var real = known.Resolved.TryGetValue(folder, out var found) ? found : fs.ResolveLinks(folder);
+        if (!real.Equals(folder, StringComparison.OrdinalIgnoreCase))
+        {
+            return GuardResult.ReparsePoint;
         }
 
         for (var path = folder; path is not null; path = Path.GetDirectoryName(path))
@@ -67,12 +77,25 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
         return GuardResult.Allowed;
     }
 
+    /// <summary>다른 사용자의 프로필 안인지 확인한다. 공용 프로필은 그 안의 앱 폴더까지 막지는 않는다.</summary>
+    private bool IsInAnotherProfile(string folder)
+    {
+        if (Path.GetDirectoryName(_profile) is not { } profiles || !PathRules.IsSameOrInside(folder, profiles))
+        {
+            return false;
+        }
+
+        var shared = Path.Combine(profiles, "Public");
+        return !PathRules.IsSameOrInside(folder, _profile!)
+            && (!PathRules.IsSameOrInside(folder, shared) || PathRules.IsSameOrInside(shared, folder));
+    }
+
     /// <summary>연결 폴더로 등록된 앱도 있으므로 적힌 경로와 실제 경로를 모두 본다. 같은 목록으로 여러 앱을 확인할 때는 한 번만 구한다.</summary>
-    private (AppKey Key, string Path)[] PathsOf(IReadOnlyList<InstalledApp> apps)
+    private Snapshot Resolve(IReadOnlyList<InstalledApp> apps)
     {
         if (_last is { } last && ReferenceEquals(last.Apps, apps))
         {
-            return last.Paths;
+            return last;
         }
 
         var resolved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -91,8 +114,7 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
             }
         }
 
-        _last = new Snapshot(apps, [.. paths]);
-        return _last.Paths;
+        return _last = new Snapshot(apps, [.. paths], resolved);
     }
 
     internal static IEnumerable<string> FoldersOf(InstalledApp app, IFileSystem fs)
@@ -116,5 +138,5 @@ public sealed partial class FolderGuard(IFileSystem fs, IReadOnlyList<string> pr
     [GeneratedRegex(@"~\d")]
     private static partial Regex ShortName();
 
-    private sealed record Snapshot(IReadOnlyList<InstalledApp> Apps, (AppKey Key, string Path)[] Paths);
+    private sealed record Snapshot(IReadOnlyList<InstalledApp> Apps, (AppKey Key, string Path)[] Paths, IReadOnlyDictionary<string, string> Resolved);
 }
