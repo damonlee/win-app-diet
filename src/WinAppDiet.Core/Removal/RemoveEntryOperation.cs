@@ -14,12 +14,13 @@ public sealed class RemoveEntryOperation(RemovalServices services, IReadOnlySet<
             return new OperationResult(Outcome.Skipped);
         }
 
+        // 권한을 거절하면 백업도 남기지 않는다.
+        await services.Actions.PrepareAsync(app.App.Key, ct);
         if (!EntrySteps.TryBackup(services, app, node, log))
         {
             return new OperationResult(Outcome.Failed);
         }
 
-        await services.Actions.PrepareAsync(app.App.Key, ct);
         await RecycleShortcutsAsync(app, log, ct);
         return await EntrySteps.DeleteKeyAsync(services, app, log, ct);
     }

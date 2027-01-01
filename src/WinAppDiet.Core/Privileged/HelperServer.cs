@@ -7,10 +7,13 @@ namespace WinAppDiet.Core.Privileged;
 /// <summary>관리자 도우미 쪽 루프. 메인 앱의 요청도 그대로 믿지 않는다.</summary>
 public static class HelperServer
 {
+    private const string Restore = "restore";
+
     /// <param name="sameUser">다른 관리자 계정이면 그 계정의 휴지통으로 들어가므로 파일을 옮기지 않는다.</param>
     public static async Task RunAsync(Stream pipe, IPrivilegedActions actions, bool sameUser, CancellationToken ct)
     {
         var channel = new HelperChannel(pipe);
+        string? firstOp = null;
         try
         {
             while (true)
@@ -31,7 +34,14 @@ public static class HelperServer
                     return;
                 }
 
-                await channel.WriteAsync(await HandleAsync(request, actions, sameUser, ct), ct);
+                // 되살린 항목을 근거로 폴더를 지우게 하지 못하도록, 복원하는 연결은 복원 한 번만 한다.
+                var allowed = firstOp is null || (firstOp != Restore && request.Op != Restore);
+                firstOp ??= request.Op;
+                await channel.WriteAsync(
+                    allowed
+                        ? await HandleAsync(request, actions, sameUser, ct)
+                        : new HelperResponse(request.Id, false, "Restoring cannot be combined with other operations."),
+                    ct);
             }
         }
         catch (IOException)
@@ -60,7 +70,7 @@ public static class HelperServer
 
     private static Task ExecuteAsync(HelperRequest request, IPrivilegedActions actions, bool sameUser, CancellationToken ct)
     {
-        if (request.Op == "restore")
+        if (request.Op == Restore)
         {
             var text = request.RegText ?? throw new InvalidDataException("Missing backup text.");
             RequireMachineKey(RegFile.Parse(text).Key);

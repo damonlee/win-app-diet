@@ -27,10 +27,11 @@ public sealed class RemovalRunner
             {
                 result = await operation.RunAsync(app, log, CancellationToken.None);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException e)
             {
                 // 관리자 권한을 거절했다. 남은 앱마다 다시 묻지 않는다.
                 stopped = true;
+                log.Write(LogKind.Error, e.Message, failed: true);
                 result = new OperationResult(Outcome.Cancelled);
             }
             catch (Exception e)

@@ -25,7 +25,7 @@ public static class Program
     {
         if (args is [HelperProcess.Argument, ..])
         {
-            return args is [_, var pipe, var user] ? RunHelper(pipe, user) : HelperFailed;
+            return args is [_, var pipe] ? RunHelper(pipe) : HelperFailed;
         }
 
         Localizer.Instance.SetLanguage(AppLanguage.Auto, CultureInfo.CurrentUICulture);
@@ -114,11 +114,11 @@ public static class Program
         }
     }
 
-    private static int RunHelper(string pipe, string user)
+    private static int RunHelper(string pipe)
     {
         try
         {
-            HelperProcess.RunAsync(pipe, user, new WindowsAdapters().Local, CancellationToken.None).GetAwaiter().GetResult();
+            HelperProcess.RunAsync(pipe, new WindowsAdapters().Local, CancellationToken.None).GetAwaiter().GetResult();
             return 0;
         }
         catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException)

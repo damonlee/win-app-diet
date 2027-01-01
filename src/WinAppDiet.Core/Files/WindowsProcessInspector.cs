@@ -46,7 +46,7 @@ public sealed unsafe partial class WindowsProcessInspector : IProcessInspector
         return new string(buffer).TrimEnd('\\') + path[2..].TrimEnd('\\');
     }
 
-    private static string? GetImagePath(int processId)
+    internal static string? GetImagePath(int processId)
     {
         var buffer = new char[BufferChars];
         fixed (char* chars = buffer)

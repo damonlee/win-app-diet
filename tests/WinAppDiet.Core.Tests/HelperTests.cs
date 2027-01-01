@@ -71,16 +71,39 @@ public sealed class HelperTests : IAsyncLifetime
     public async Task Forwards_every_action_over_one_connection()
     {
         await using var client = Client();
-        var reg = RegFile.Write(Machine, Make.Node(("DisplayName", "앱")));
 
         await client.PrepareAsync(Machine, default);
         await client.DeleteKeyAsync(Machine, "F", default);
         await client.RecycleFolderAsync(Machine, "F", default);
         await client.RecycleShortcutAsync(Machine, "F", @"C:\메뉴\A.lnk", default);
-        await client.RestoreAsync(reg, default);
 
-        Assert.Equal(["delete LocalMachine32 A F", "recycle", @"shortcut C:\메뉴\A.lnk", "restore"], _target.Calls);
+        Assert.Equal(["delete LocalMachine32 A F", "recycle", @"shortcut C:\메뉴\A.lnk"], _target.Calls);
         Assert.Equal(1, _connections);
+    }
+
+    private static readonly string Backup = RegFile.Write(Machine, Make.Node(("DisplayName", "앱")));
+
+    /// <summary>되살린 항목을 근거로 폴더를 지우게 할 수 없어야 한다.</summary>
+    [Fact]
+    public async Task A_connection_that_restored_an_entry_does_nothing_else()
+    {
+        await using var client = Client();
+        await client.RestoreAsync(Backup, default);
+
+        await Assert.ThrowsAsync<IOException>(() => client.RecycleFolderAsync(Machine, "F", default));
+        await Assert.ThrowsAsync<IOException>(() => client.DeleteKeyAsync(Machine, "F", default));
+        await Assert.ThrowsAsync<IOException>(() => client.RestoreAsync(Backup, default));
+        Assert.Equal(["restore"], _target.Calls);
+    }
+
+    [Fact]
+    public async Task A_connection_that_removed_something_does_not_restore()
+    {
+        await using var client = Client();
+        await client.DeleteKeyAsync(Machine, "F", default);
+
+        await Assert.ThrowsAsync<IOException>(() => client.RestoreAsync(Backup, default));
+        Assert.Equal(["delete LocalMachine32 A F"], _target.Calls);
     }
 
     [Fact]
@@ -198,6 +221,8 @@ public sealed class HelperTests : IAsyncLifetime
         Assert.All(apps, a => Assert.True(f.Has(a)));
         Assert.Empty(f.Bin.Sent);
         Assert.Equal(1, asked);
+        Assert.Empty(f.Backups.List());
+        Assert.Contains(f.Log.Entries, e => e.Kind == LogKind.Error && e.Failed);
     }
 }
 

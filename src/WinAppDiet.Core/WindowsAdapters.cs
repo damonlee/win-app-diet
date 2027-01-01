@@ -20,6 +20,6 @@ public sealed class WindowsAdapters
     {
         Guard = new FolderGuard(Files, FolderGuard.SystemFolders());
         Shortcuts = new ShortcutFinder(new WindowsShortcutSource(), Files, Guard);
-        Local = new LocalPrivilegedActions(Registry, Guard, Shortcuts, new WindowsRecycleBin());
+        Local = new LocalPrivilegedActions(Registry, Guard, Shortcuts, new WindowsProcessInspector(), new WindowsRecycleBin());
     }
 }

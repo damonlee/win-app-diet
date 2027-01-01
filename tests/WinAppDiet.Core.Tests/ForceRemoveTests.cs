@@ -64,6 +64,44 @@ public sealed class ForceRemoveTests : IDisposable
         AssertUntouched(app);
     }
 
+    [Fact]
+    public async Task Refuses_when_the_app_was_started_while_waiting_for_approval()
+    {
+        var app = Broken();
+        await using var elevated = new Privileged.ElevatedPrivilegedActions(_ =>
+        {
+            _f.Running.Add("game.exe");
+            return Task.FromResult<Stream>(new MemoryStream());
+        });
+        _f.Services = _f.Services with { Actions = new Privileged.RoutingPrivilegedActions(_f.Local, elevated) };
+
+        Assert.Equal(new OperationResult(Outcome.InUse, "game.exe"), await _f.Force(app));
+        AssertUntouched(app);
+        Assert.Empty(_f.Backups.List());
+    }
+
+    [Fact]
+    public async Task The_folder_is_not_recycled_while_a_program_in_it_runs()
+    {
+        var app = Broken();
+        _f.Running.Add("game.exe");
+
+        await Assert.ThrowsAnyAsync<IOException>(() => _f.Local.RecycleFolderAsync(app.App.Key, app.App.Fingerprint, default));
+        AssertUntouched(app);
+    }
+
+    [Fact]
+    public async Task Declined_elevation_leaves_no_backup()
+    {
+        var app = Broken();
+        await using var elevated = new Privileged.ElevatedPrivilegedActions(_ => Task.FromException<Stream>(new OperationCanceledException()));
+        _f.Services = _f.Services with { Actions = new Privileged.RoutingPrivilegedActions(_f.Local, elevated) };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _f.Force(app));
+        AssertUntouched(app);
+        Assert.Empty(_f.Backups.List());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(@"D:\Games\Gone")]

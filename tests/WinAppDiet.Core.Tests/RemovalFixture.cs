@@ -55,7 +55,7 @@ public sealed class RemovalFixture : IDisposable, IShortcutSource, IProcessInspe
         Classifier = new AppClassifier(Files, Msi, Attempts);
         var guard = new FolderGuard(Files, FolderGuard.SystemFolders());
         var shortcuts = new ShortcutFinder(this, Files, guard);
-        Local = new LocalPrivilegedActions(Registry, guard, shortcuts, Bin);
+        Local = new LocalPrivilegedActions(Registry, guard, shortcuts, this, Bin);
         Services = new RemovalServices(Registry, Files, Classifier, Attempts, Backups, guard, shortcuts, this, Local);
     }
 

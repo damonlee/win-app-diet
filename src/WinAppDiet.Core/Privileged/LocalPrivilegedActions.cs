@@ -5,7 +5,7 @@ using WinAppDiet.Core.Scanning;
 namespace WinAppDiet.Core.Privileged;
 
 public sealed class LocalPrivilegedActions(
-    IUninstallRegistry registry, FolderGuard guard, ShortcutFinder shortcuts, IRecycleBin recycleBin) : IPrivilegedActions
+    IUninstallRegistry registry, FolderGuard guard, ShortcutFinder shortcuts, IProcessInspector processes, IRecycleBin recycleBin) : IPrivilegedActions
 {
     public Task PrepareAsync(AppKey key, CancellationToken ct) => Task.CompletedTask;
 
@@ -24,7 +24,13 @@ public sealed class LocalPrivilegedActions(
             throw new IOException($"Folder is not safe to remove: {result}");
         }
 
-        recycleBin.Send(PathRules.Normalize(app.InstallLocation)!);
+        var folder = PathRules.Normalize(app.InstallLocation)!;
+        if (processes.FindRunning(folder) is { Count: > 0 } running)
+        {
+            throw new IOException($"Programs in the folder are running: {string.Join(", ", running)}");
+        }
+
+        recycleBin.Send(folder);
     }, ct);
 
     public Task RecycleShortcutAsync(AppKey key, string fingerprint, string shortcutPath, CancellationToken ct) => Task.Run(() =>

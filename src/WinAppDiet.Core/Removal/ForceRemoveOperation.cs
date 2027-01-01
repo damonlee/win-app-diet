@@ -29,13 +29,17 @@ public sealed class ForceRemoveOperation(RemovalServices services, IReadOnlySet<
                 return new OperationResult(Outcome.NeedsEntryOnlyConfirmation, guard.ToString());
             }
 
-            var running = services.Processes.FindRunning(app.App.InstallLocation!);
-            if (running.Count > 0)
+            if (FindRunning(app.App, log) is { } inUse)
             {
-                var names = string.Join(", ", running);
-                log.Write(LogKind.Check, names, failed: true);
-                return new OperationResult(Outcome.InUse, names);
+                return inUse;
             }
+        }
+
+        await services.Actions.PrepareAsync(app.App.Key, ct);
+        // 권한 창이 떠 있는 동안 앱이 시작되었을 수 있다.
+        if (recycleFolder && FindRunning(app.App, log) is { } started)
+        {
+            return started;
         }
 
         if (!EntrySteps.TryBackup(services, app, node, log))
@@ -43,13 +47,25 @@ public sealed class ForceRemoveOperation(RemovalServices services, IReadOnlySet<
             return new OperationResult(Outcome.Failed);
         }
 
-        await services.Actions.PrepareAsync(app.App.Key, ct);
         if (recycleFolder && await RecycleFolderAsync(app, log, ct) is { } failure)
         {
             return failure;
         }
 
         return await EntrySteps.DeleteKeyAsync(services, app, log, ct);
+    }
+
+    private OperationResult? FindRunning(InstalledApp app, IOperationLog log)
+    {
+        var running = services.Processes.FindRunning(app.InstallLocation!);
+        if (running.Count == 0)
+        {
+            return null;
+        }
+
+        var names = string.Join(", ", running);
+        log.Write(LogKind.Check, names, failed: true);
+        return new OperationResult(Outcome.InUse, names);
     }
 
     private bool FolderMayExist(InstalledApp app) =>
