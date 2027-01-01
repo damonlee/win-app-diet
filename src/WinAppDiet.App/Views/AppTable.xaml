@@ -48,7 +48,7 @@
                                     SortMemberPath="Location" Binding="{Binding LocationText, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
                 <DataGridTextColumn Header="{loc:Loc Column_Reason}" Width="2*" MinWidth="120"
                                     Binding="{Binding Finding, Mode=OneWay}" ElementStyle="{StaticResource CellText}" />
-                <DataGridTextColumn Header="{loc:Loc Column_Status}" Width="1.5*" MinWidth="96"
+                <DataGridTextColumn x:Name="StatusColumn" Visibility="Collapsed" Header="{loc:Loc Column_Status}" Width="1.5*" MinWidth="96"
                                     Binding="{Binding Status, Mode=OneWay}" ElementStyle="{StaticResource StatusText}" />
                 <DataGridTemplateColumn Header="{loc:Loc Column_Folder}" SortMemberPath="CanOpenFolder" Width="88" CanUserResize="False">
                     <DataGridTemplateColumn.CellTemplate>

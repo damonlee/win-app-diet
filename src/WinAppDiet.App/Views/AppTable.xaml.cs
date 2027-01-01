@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -8,7 +9,34 @@ namespace WinAppDiet.App.Views;
 
 public partial class AppTable : UserControl
 {
-    public AppTable() => InitializeComponent();
+    public AppTable()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is MainViewModel old)
+            {
+                old.PropertyChanged -= OnModelChanged;
+            }
+
+            if (e.NewValue is MainViewModel model)
+            {
+                model.PropertyChanged += OnModelChanged;
+                ShowStatus(model);
+            }
+        };
+    }
+
+    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.HasStatus))
+        {
+            ShowStatus((MainViewModel)sender!);
+        }
+    }
+
+    // 표의 열은 화면 트리에 없어서 바인딩할 수 없다.
+    private void ShowStatus(MainViewModel model) => StatusColumn.Visibility = model.HasStatus ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>표의 기본 정렬은 목록이 바뀔 때마다 풀리므로 ViewModel이 정렬한다.</summary>
     private void OnSorting(object sender, DataGridSortingEventArgs e)

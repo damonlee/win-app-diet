@@ -364,6 +364,33 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task Status_is_shown_only_from_a_removal_until_the_next_scan()
+    {
+        await Scanned();
+        Assert.False(_vm.HasStatus);
+
+        Row("Astro").IsSelected = true;
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+        Assert.True(_vm.HasStatus);
+
+        // 숨은 열로 정렬된 채 남지 않는다.
+        _vm.SortBy(AppSort.Status);
+        await Scanned();
+        Assert.False(_vm.HasStatus);
+        Assert.Equal((AppSort.Name, false), (_vm.Sort, _vm.SortDescending));
+    }
+
+    [Fact]
+    public async Task Status_stays_hidden_when_the_removal_is_declined()
+    {
+        await Scanned();
+        Row("Astro").IsSelected = true;
+        _dialogs.Answer = _ => null;
+        await _vm.PrimaryActionCommand.ExecuteAsync(null);
+        Assert.False(_vm.HasStatus);
+    }
+
+    [Fact]
     public async Task Sorts_by_whether_the_folder_can_be_opened()
     {
         _service.Scan = new ScanResult([AppAt("A", null), AppAt("B", @"D:\B"), AppAt("C", null), AppAt("D", @"D:\D")], []);

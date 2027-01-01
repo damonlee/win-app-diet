@@ -50,6 +50,10 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
     private bool _isRemoving;
 
+    /// <summary>보여 줄 제거 결과가 있는지. 없으면 상태 열을 숨긴다.</summary>
+    [ObservableProperty]
+    private bool _hasStatus;
+
     [ObservableProperty]
     private int _progressDone;
 
@@ -311,6 +315,12 @@ public sealed partial class MainViewModel : ObservableObject
             row.PropertyChanged += OnRowChanged;
         }
 
+        HasStatus = false;
+        if (Sort == AppSort.Status)
+        {
+            (Sort, SortDescending) = (AppSort.Name, false);
+        }
+
         RefreshCounts();
         RefreshRows();
     }
@@ -351,6 +361,7 @@ public sealed partial class MainViewModel : ObservableObject
         var ui = SynchronizationContext.Current;
         var byKey = rows.ToDictionary(r => r.App!.App.Key);
         rows.ForEach(r => r.SetState(RowState.Waiting));
+        HasStatus = true;
         (ProgressDone, ProgressTotal) = (0, rows.Count);
         Message = "";
         Panel.ShowLog();
