@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>win-app-diet</AssemblyName>
+    <RootNamespace>WinAppDiet.App</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>WinAppDiet.App.Program</StartupObject>
+    <Version>0.1.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>en;ko</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinAppDiet.Core\WinAppDiet.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <!-- .NET 11.0.1은 이 DLL을 exe 안에서 읽지 못하고 시작 직후 죽는다(BadImageFormatException).
+       임시 폴더에 푸는 방식(IncludeAllContentForSelfExtract)은 쓰지 않는다. 거기 풀린 DLL을 바꿔치기하면
+       관리자 도우미가 그 코드를 관리자 권한으로 실행하기 때문이다. -->
+  <Target Name="KeepMixedDllOutsideBundle" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <MixedDll Include="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'DirectWriteForwarder'" />
+      <ResolvedFileToPublish Remove="@(MixedDll)" />
+      <ResolvedFileToPublish Include="@(MixedDll)" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+</Project>

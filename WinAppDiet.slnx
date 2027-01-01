@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinAppDiet.App/WinAppDiet.App.csproj" />
+    <Project Path="src/WinAppDiet.Core/WinAppDiet.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinAppDiet.App.Tests/WinAppDiet.App.Tests.csproj" />
+    <Project Path="tests/WinAppDiet.Core.Tests/WinAppDiet.Core.Tests.csproj" />
+  </Folder>
+</Solution>

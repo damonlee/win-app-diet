@@ -1,0 +1,115 @@
+<ui:FluentWindow x:Class="WinAppDiet.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:design="clr-namespace:WinAppDiet.App.Design"
+                 mc:Ignorable="d" d:DataContext="{x:Static design:DesignData.Main}"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:loc="clr-namespace:WinAppDiet.App.Localization"
+                 xmlns:settings="clr-namespace:WinAppDiet.App.Settings"
+                 xmlns:views="clr-namespace:WinAppDiet.App.Views"
+                 Title="win-app-diet" Icon="Assets/app.ico"
+                 Width="1100" Height="720" MinWidth="800" MinHeight="500"
+                 FontFamily="{StaticResource BodyFont}" FontSize="{StaticResource BodySize}"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+                 WindowStartupLocation="CenterScreen">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+    </ui:FluentWindow.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="168" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition x:Name="PanelRow" Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar x:Name="Caption" Title="win-app-diet">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="Assets/app.ico" Width="16" Height="16" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <DockPanel Grid.Row="1" Margin="16,8" LastChildFill="False">
+            <ListBox DockPanel.Dock="Left" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" Background="Transparent" BorderThickness="0"
+                     HorizontalAlignment="Left" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock>
+                            <Run Text="{Binding Title, Mode=OneWay}" /> <Run Text="{Binding Count, Mode=OneWay}" />
+                        </TextBlock>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowClockwise24}" Content="{loc:Loc Action_Rescan}"
+                       Command="{Binding ScanCommand}" />
+            <ComboBox DockPanel.Dock="Right" Width="168" Margin="0,0,8,0"
+                      SelectedValue="{Binding Language}" SelectedValuePath="Tag" AutomationProperties.Name="{loc:Loc Language_Label}">
+                <ComboBoxItem Tag="{x:Static loc:AppLanguage.Auto}" Content="{loc:Loc Language_Auto}" />
+                <ComboBoxItem Tag="{x:Static loc:AppLanguage.English}" Content="{loc:Loc Language_English}" />
+                <ComboBoxItem Tag="{x:Static loc:AppLanguage.Korean}" Content="{loc:Loc Language_Korean}" />
+            </ComboBox>
+            <ComboBox DockPanel.Dock="Right" Width="168" Margin="0,0,8,0"
+                      SelectedValue="{Binding Theme}" SelectedValuePath="Tag" AutomationProperties.Name="{loc:Loc Theme_Label}">
+                <ComboBoxItem Tag="{x:Static settings:AppTheme.Auto}" Content="{loc:Loc Theme_Auto}" />
+                <ComboBoxItem Tag="{x:Static settings:AppTheme.Light}" Content="{loc:Loc Theme_Light}" />
+                <ComboBoxItem Tag="{x:Static settings:AppTheme.Dark}" Content="{loc:Loc Theme_Dark}" />
+            </ComboBox>
+            <ProgressBar DockPanel.Dock="Right" Width="96" Margin="16,0" IsIndeterminate="{Binding IsBusy}"
+                         Visibility="{Binding IsBusy, Converter={StaticResource Show}}" />
+        </DockPanel>
+
+        <ui:TextBox Grid.Row="2" Margin="16,0,16,8" Icon="{ui:SymbolIcon Search24}" VerticalContentAlignment="Center"
+                    PlaceholderText="{loc:Loc Search_Placeholder}" AutomationProperties.Name="{loc:Loc Search_Placeholder}"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <!-- 구분선은 바로 위 행의 높이를 바꾸므로 목록과 버튼을 한 행에 둔다. -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <views:AppTable Margin="16,0" />
+            <DockPanel Grid.Row="1" Margin="16,8" LastChildFill="True">
+                <ui:Button x:Name="PrimaryButton" DockPanel.Dock="Right" Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"
+                           Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}">
+                    <ui:Button.Style>
+                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                            <Setter Property="Appearance" Value="Primary" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPrimaryActionDangerous}" Value="True">
+                                    <Setter Property="Appearance" Value="Danger" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:Button.Style>
+                </ui:Button>
+                <ui:Button DockPanel.Dock="Right" Content="{loc:Loc Action_Restore}" Command="{Binding RestoreCommand}" Margin="8,0" />
+                <CheckBox DockPanel.Dock="Left" Content="{loc:Loc Action_SelectAll}" IsChecked="{Binding AllSelected}" Margin="0,0,8,0"
+                          Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}" />
+                <TextBlock DockPanel.Dock="Left" Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Message}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Grid>
+
+        <GridSplitter x:Name="Splitter" Grid.Row="4" Style="{StaticResource PanelSplitter}"
+                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Visibility="Collapsed"
+                      DragCompleted="OnSplitterDragCompleted" />
+        <views:BottomPanel Grid.Row="5" />
+    </Grid>
+</ui:FluentWindow>
