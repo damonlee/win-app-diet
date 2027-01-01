@@ -9,7 +9,7 @@
                  xmlns:loc="clr-namespace:WinAppDiet.App.Localization"
                  xmlns:settings="clr-namespace:WinAppDiet.App.Settings"
                  xmlns:views="clr-namespace:WinAppDiet.App.Views"
-                 Title="win-app-diet" Icon="/Assets/app.ico"
+                 Title="win-app-diet" Icon="Assets/app.ico"
                  Width="1100" Height="720" MinWidth="800" MinHeight="500"
                  FontFamily="{StaticResource BodyFont}" FontSize="{StaticResource BodySize}"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
@@ -22,15 +22,14 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="120" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="168" />
             <RowDefinition Height="Auto" />
             <RowDefinition x:Name="PanelRow" Height="Auto" />
         </Grid.RowDefinitions>
 
         <ui:TitleBar x:Name="Caption" Title="win-app-diet">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="/Assets/app.ico" Width="16" Height="16" />
+                <ui:ImageIcon Source="Assets/app.ico" Width="16" Height="16" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -77,34 +76,40 @@
                     PlaceholderText="{loc:Loc Search_Placeholder}" AutomationProperties.Name="{loc:Loc Search_Placeholder}"
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
-        <views:AppTable Grid.Row="3" Margin="16,0" />
+        <!-- 구분선은 바로 위 행의 높이를 바꾸므로 목록과 버튼을 한 행에 둔다. -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <views:AppTable Margin="16,0" />
+            <DockPanel Grid.Row="1" Margin="16,8" LastChildFill="True">
+                <ui:Button x:Name="PrimaryButton" DockPanel.Dock="Right" Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"
+                           Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}">
+                    <ui:Button.Style>
+                        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                            <Setter Property="Appearance" Value="Primary" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPrimaryActionDangerous}" Value="True">
+                                    <Setter Property="Appearance" Value="Danger" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:Button.Style>
+                </ui:Button>
+                <ui:Button DockPanel.Dock="Right" Content="{loc:Loc Action_Restore}" Command="{Binding RestoreCommand}" Margin="8,0" />
+                <CheckBox DockPanel.Dock="Left" Content="{loc:Loc Action_SelectAll}" IsChecked="{Binding AllSelected}" Margin="0,0,8,0"
+                          Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}" />
+                <TextBlock DockPanel.Dock="Left" Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Message}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Grid>
 
-        <DockPanel Grid.Row="4" Margin="16,8" LastChildFill="True">
-            <ui:Button x:Name="PrimaryButton" DockPanel.Dock="Right" Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"
-                       Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}">
-                <ui:Button.Style>
-                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
-                        <Setter Property="Appearance" Value="Primary" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsPrimaryActionDangerous}" Value="True">
-                                <Setter Property="Appearance" Value="Danger" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ui:Button.Style>
-            </ui:Button>
-            <ui:Button DockPanel.Dock="Right" Content="{loc:Loc Action_Restore}" Command="{Binding RestoreCommand}" Margin="8,0" />
-            <CheckBox DockPanel.Dock="Left" Content="{loc:Loc Action_SelectAll}" IsChecked="{Binding AllSelected}" Margin="0,0,8,0"
-                      Visibility="{Binding HasPrimaryAction, Converter={StaticResource Show}}" />
-            <TextBlock DockPanel.Dock="Left" Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
-            <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       ToolTip="{Binding Message}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       AutomationProperties.LiveSetting="Polite" />
-        </DockPanel>
-
-        <GridSplitter x:Name="Splitter" Grid.Row="5" Style="{StaticResource PanelSplitter}"
+        <GridSplitter x:Name="Splitter" Grid.Row="4" Style="{StaticResource PanelSplitter}"
                       ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Visibility="Collapsed"
                       DragCompleted="OnSplitterDragCompleted" />
-        <views:BottomPanel Grid.Row="6" />
+        <views:BottomPanel Grid.Row="5" />
     </Grid>
 </ui:FluentWindow>
